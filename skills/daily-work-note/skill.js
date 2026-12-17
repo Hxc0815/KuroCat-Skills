@@ -15,6 +15,9 @@
     prefs: { remind: true, remindTime: '17:25', react: true },
     cur: todayKey(),
     autoFollow: true,
+    calOpen: false,
+    calY: 0,
+    calM: 0,
     editingId: null,
     editCommit: null,
     locale: 'zh-CN',
@@ -318,7 +321,7 @@
   }
 
   function renderDate() {
-    var el = $('date');
+    var el = $('date-txt') || $('date');
     if (!el) return;
     var dt = keyToDate(state.cur);
     if (!dt) {
@@ -448,11 +451,107 @@
     }
   }
 
+  /* ---------------- 月历 ---------------- */
+
+  function dayKeyOf(y, m, d) {
+    return y + '-' + pad2(m + 1) + '-' + pad2(d);
+  }
+
+  function calMonthInit() {
+    var dt = keyToDate(state.cur) || new Date();
+    state.calY = dt.getFullYear();
+    state.calM = dt.getMonth();
+  }
+
+  function calDayState(key) {
+    var s = countDay(key);
+    if (s.total === 0) return { cls: '', tip: '没记录' };
+    if (s.done === s.total) return { cls: 'green', tip: '全部完成 ' + s.done + '/' + s.total };
+    return { cls: 'gray', tip: '未完成 ' + (s.total - s.done) + ' 项（' + s.done + '/' + s.total + '）' };
+  }
+
+  function renderCal() {
+    var cal = $('cal');
+    if (!cal || cal.hidden) return;
+    var title = $('cal-title');
+    if (title) title.textContent = state.calY + '年' + (state.calM + 1) + '月';
+    var grid = $('cal-grid');
+    if (!grid) return;
+    grid.textContent = '';
+    var first = new Date(state.calY, state.calM, 1);
+    var offset = (first.getDay() + 6) % 7; /* 周一开头 */
+    var daysInMonth = new Date(state.calY, state.calM + 1, 0).getDate();
+    var total = Math.ceil((offset + daysInMonth) / 7) * 7;
+    var tKey = todayKey();
+    for (var i = 0; i < total; i++) {
+      var day = i - offset + 1;
+      if (day < 1 || day > daysInMonth) {
+        var blank = document.createElement('span');
+        blank.className = 'cal-day blank';
+        grid.appendChild(blank);
+        continue;
+      }
+      (function (d) {
+        var key = dayKeyOf(state.calY, state.calM, d);
+        var ds = calDayState(key);
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cal-day' + (key === state.cur ? ' sel' : '') + (key === tKey ? ' today' : '');
+        btn.setAttribute('data-key', key);
+        var lbl = state.calM + 1 + '月' + d + '日' + (key === tKey ? ' · 今天' : '') + ' · ' + ds.tip;
+        btn.title = lbl;
+        btn.setAttribute('aria-label', lbl);
+        if (key === state.cur) btn.setAttribute('aria-current', 'date');
+        var n = document.createElement('span');
+        n.className = 'n';
+        n.textContent = '' + d;
+        btn.appendChild(n);
+        var dot = document.createElement('span');
+        dot.className = 'dot' + (ds.cls ? ' ' + ds.cls : '');
+        if (!ds.cls) dot.style.visibility = 'hidden';
+        btn.appendChild(dot);
+        btn.addEventListener('click', function () {
+          closeCal();
+          goto(key);
+        });
+        grid.appendChild(btn);
+      })(day);
+    }
+    var calToday = $('cal-today');
+    if (calToday) calToday.disabled = state.cur === tKey;
+  }
+
+  function openCal() {
+    var cal = $('cal');
+    if (!cal) return;
+    calMonthInit();
+    cal.hidden = false;
+    state.calOpen = true;
+    var btn = $('date');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    renderCal();
+  }
+
+  function closeCal() {
+    var cal = $('cal');
+    if (!cal || cal.hidden) return;
+    cal.hidden = true;
+    state.calOpen = false;
+    var btn = $('date');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function toggleCal() {
+    if (state.calOpen) closeCal();
+    else openCal();
+  }
+
   function renderAll() {
     renderDate();
     renderList();
     renderProgress();
     renderPrefs();
+    renderCal();
   }
 
   function showToast(text) {
@@ -571,6 +670,7 @@
     if (state.editingId) finishEdit(true);
     state.cur = key;
     state.autoFollow = key === todayKey();
+    if (state.calOpen) calMonthInit();
     renderAll();
   }
 
@@ -903,6 +1003,47 @@
         goto(todayKey());
       });
 
+    var dateBtn = $('date');
+    if (dateBtn) dateBtn.addEventListener('click', toggleCal);
+    var calPrev = $('cal-prev');
+    if (calPrev)
+      calPrev.addEventListener('click', function () {
+        state.calM--;
+        if (state.calM < 0) {
+          state.calM = 11;
+          state.calY--;
+        }
+        renderCal();
+      });
+    var calNext = $('cal-next');
+    if (calNext)
+      calNext.addEventListener('click', function () {
+        state.calM++;
+        if (state.calM > 11) {
+          state.calM = 0;
+          state.calY++;
+        }
+        renderCal();
+      });
+    var calToday = $('cal-today');
+    if (calToday)
+      calToday.addEventListener('click', function () {
+        closeCal();
+        goto(todayKey());
+      });
+    document.addEventListener('mousedown', function (ev) {
+      if (!state.calOpen) return;
+      var t = ev.target;
+      if (!t) return;
+      var cal = $('cal');
+      if (cal && cal.contains(t)) return;
+      if (dateBtn && (t === dateBtn || dateBtn.contains(t))) return;
+      closeCal();
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && state.calOpen) closeCal();
+    });
+
     var addBtn = $('add');
     if (addBtn) addBtn.addEventListener('click', addTask);
     var inputEl = $('input');
@@ -927,6 +1068,7 @@
         var open = panel.hidden === true;
         panel.hidden = !open;
         settingsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) closeCal();
       });
     }
 

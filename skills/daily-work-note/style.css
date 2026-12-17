@@ -249,6 +249,7 @@ body {
 /* ---------- 日期条 ---------- */
 
 .datebar {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -276,11 +277,247 @@ body {
 }
 
 .date {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 120px;
+  padding: 4px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  font-family: inherit;
   font-size: 13.5px;
   font-weight: 700;
   color: var(--text);
-  min-width: 120px;
   white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.date:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--line-strong);
+}
+
+.date[aria-expanded="true"] {
+  border-color: rgba(142, 222, 90, 0.55);
+  background: rgba(142, 222, 90, 0.1);
+}
+
+.date-caret {
+  font-size: 9px;
+  color: var(--dim);
+  line-height: 1;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.date[aria-expanded="true"] .date-caret {
+  transform: rotate(180deg);
+  color: var(--green);
+}
+
+/* ---------- 月历弹层 ---------- */
+
+.cal {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  padding: 10px 12px 9px;
+  border-radius: 16px;
+  border: 1px solid var(--line-strong);
+  background: rgba(29, 32, 36, 0.98);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+}
+
+.cal[hidden] {
+  display: none;
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.cal-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.02em;
+}
+
+.cal-nav {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--dim);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cal-nav:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.cal-week,
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.cal-week {
+  margin-bottom: 2px;
+}
+
+.cal-week span {
+  padding: 2px 0;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(139, 147, 157, 0.78);
+}
+
+.cal-day {
+  height: 34px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.cal-day:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.cal-day.blank {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.cal-day .n {
+  line-height: 1;
+}
+
+.cal-day .dot {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.cal-day .dot.green {
+  background: var(--green);
+  box-shadow: 0 0 6px rgba(142, 222, 90, 0.65);
+}
+
+.cal-day .dot.gray {
+  background: rgba(160, 168, 178, 0.7);
+}
+
+.cal-day.today {
+  border-color: rgba(142, 222, 90, 0.5);
+}
+
+.cal-day.today .n {
+  color: var(--green);
+}
+
+.cal-day.sel {
+  border-color: transparent;
+  background: linear-gradient(180deg, var(--green), var(--green-deep));
+}
+
+.cal-day.sel .n {
+  color: #0f1a0b;
+}
+
+.cal-day.sel .dot.green {
+  background: #0f1a0b;
+  box-shadow: none;
+}
+
+.cal-day.sel .dot.gray {
+  background: rgba(15, 26, 11, 0.6);
+}
+
+.cal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
+
+.cal-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.cal-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  margin-left: 3px;
+}
+
+.cal-dot.green {
+  background: var(--green);
+}
+
+.cal-dot.gray {
+  background: rgba(160, 168, 178, 0.7);
+}
+
+.cal-today {
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--dim);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cal-today:hover:not(:disabled) {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.cal-today:disabled {
+  opacity: 0.38;
+  cursor: default;
 }
 
 .today-btn {

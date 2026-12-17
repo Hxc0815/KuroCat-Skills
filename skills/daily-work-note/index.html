@@ -43,9 +43,24 @@
 
         <div class="datebar">
           <button class="nav-btn" id="prev" type="button" title="前一天">‹</button>
-          <div class="date" id="date">—</div>
+          <button class="date" id="date" type="button" title="点击选择日期" aria-haspopup="dialog" aria-expanded="false" aria-controls="cal"><span id="date-txt">—</span><span class="date-caret" aria-hidden="true">▾</span></button>
           <button class="nav-btn" id="next" type="button" title="后一天">›</button>
           <button class="today-btn" id="today" type="button">回到今天</button>
+          <div class="cal" id="cal" role="dialog" aria-label="选择日期" hidden>
+            <div class="cal-head">
+              <button class="cal-nav" id="cal-prev" type="button" title="上个月" aria-label="上个月">‹</button>
+              <div class="cal-title" id="cal-title">—</div>
+              <button class="cal-nav" id="cal-next" type="button" title="下个月" aria-label="下个月">›</button>
+            </div>
+            <div class="cal-week" aria-hidden="true">
+              <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+            </div>
+            <div class="cal-grid" id="cal-grid"></div>
+            <div class="cal-foot">
+              <span class="cal-legend"><i class="cal-dot green"></i>全部完成<i class="cal-dot gray"></i>有未完成</span>
+              <button class="cal-today" id="cal-today" type="button">回到今天</button>
+            </div>
+          </div>
         </div>
 
         <div class="progress">
