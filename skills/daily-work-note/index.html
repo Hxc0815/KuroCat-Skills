@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>今日便签 · KuroCat</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="root">
+      <div class="glow" aria-hidden="true"></div>
+      <div class="content">
+        <header class="hdr">
+          <span class="brand"><span class="brand-emoji" aria-hidden="true">📝</span>今日便签</span>
+          <span class="spacer"></span>
+          <div class="cat-ava" title="正在陪你的猫">
+            <img id="cat-img" alt="" draggable="false" hidden />
+            <span id="cat-fallback" aria-hidden="true">🐾</span>
+          </div>
+          <button class="icon-btn" id="btn-settings" type="button" title="设置" aria-expanded="false">⚙</button>
+        </header>
+
+        <section class="settings" id="settings" hidden>
+          <div class="set-row">
+            <span class="set-label">下班前提醒</span>
+            <input class="time-input" id="set-time" type="time" step="60" value="17:25" aria-label="提醒时间" />
+            <button class="switch" id="sw-remind" type="button" role="switch" aria-checked="true" title="到点提醒">
+              <span class="switch-thumb"></span>
+            </button>
+          </div>
+          <div class="set-row">
+            <span class="set-label">完成时逗猫 + 提示音</span>
+            <button class="switch" id="sw-react" type="button" role="switch" aria-checked="true" title="完成时逗猫">
+              <span class="switch-thumb"></span>
+            </button>
+          </div>
+          <div class="set-actions">
+            <button class="ghost-btn" id="btn-save-png" type="button">🖼 保存分享图</button>
+            <button class="ghost-btn" id="btn-copy-png" type="button">📋 复制图片</button>
+          </div>
+          <div class="set-note">关掉窗口后，提醒也由小猫照常托管；数据只存在本技能隔离存储里。</div>
+        </section>
+
+        <div class="datebar">
+          <button class="nav-btn" id="prev" type="button" title="前一天">‹</button>
+          <div class="date" id="date">—</div>
+          <button class="nav-btn" id="next" type="button" title="后一天">›</button>
+          <button class="today-btn" id="today" type="button">回到今天</button>
+        </div>
+
+        <div class="progress">
+          <div class="progress-track"><span class="progress-fill" id="progress-fill"></span></div>
+          <span class="progress-text" id="progress-text">0 / 0</span>
+        </div>
+
+        <div class="addrow">
+          <input id="input" type="text" maxlength="200" placeholder="今天要做什么？回车添加" aria-label="要添加的事项" autocomplete="off" />
+          <button id="add" type="button">＋ 添加</button>
+        </div>
+
+        <div class="listwrap" id="listwrap">
+          <ul class="list" id="list"></ul>
+          <div class="empty" id="empty">这一天还没有项目</div>
+        </div>
+
+        <footer class="ftr">
+          <span id="count">已完成 0/0</span>
+          <button id="clear" type="button" disabled>清空已完成</button>
+        </footer>
+      </div>
+      <div class="toast" id="toast" role="status" hidden></div>
+    </div>
+    <script src="./skill.js"></script>
+  </body>
+</html>

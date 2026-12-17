@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "daily-work-note",
+  "code": "KCS-DAILY-NOTE",
+  "version": "1.0.0",
+  "apiVersion": 2,
+  "minClientVersion": "5.2.5",
+  "author": "老吴 (Hxc0815)",
+  "authorUrl": "https://github.com/Hxc0815",
+  "license": "MIT",
+  "official": false,
+  "featured": false,
+  "category": "productivity",
+  "platforms": [
+    "windows",
+    "macos",
+    "linux"
+  ],
+  "offlineOnly": true,
+  "permissions": [
+    "storage.local",
+    "pet.reminder",
+    "pet.react",
+    "pet.snapshot",
+    "image.export"
+  ],
+  "sourceUrl": "https://github.com/qianyiai/KuroCat-Skills/tree/main/skills/daily-work-note",
+  "window": {
+    "width": 420,
+    "height": 640,
+    "resizable": true,
+    "minWidth": 360,
+    "minHeight": 520
+  },
+  "name": {
+    "zh-CN": "每日工作便签",
+    "zh-TW": "每日工作便籤",
+    "en-US": "Daily Work Note",
+    "ja-JP": "毎日の仕事メモ"
+  },
+  "tagline": {
+    "zh-CN": "按日期记下今天要做的项目，小猫陪你勾完成，下班前替你念一遍",
+    "zh-TW": "按日期記下今天要做的項目，小貓陪你勾完成，下班前替你念一遍",
+    "en-US": "Date-by-date work to-dos with your cat: tick things off and get a nudge before clock-out",
+    "ja-JP": "日付ごとに今日のやることをメモ。猫と一緒にチェックして、退勤前に教えてくれます"
+  },
+  "description": {
+    "zh-CN": "一张深色磨砂便签：上方切换日期，中间写今天要做的项目——回车添加、点圆圈勾完成、单击文字改内容、✕ 删除、一键清空已完成，顶部实时显示「已完成 X/Y」和进度条。每一天的项目按日期分开存放，随时可以翻回前几天补记或回顾，过了零点自动切到新的一天。勾选完成时小猫会开心反应并响一声，全部打完还会冒泡庆祝；猫旁 Dock 常驻显示今日完成进度；可以设一个下班前提醒时间，到点由宿主托管在猫头顶冒泡提醒今天还剩几项（关掉窗口也照常提醒）。还能把当天清单连同猫咪抓拍导出成 1080×1440 分享图。便签文字只写入本技能隔离存储，纯离线运行、不联网。",
+    "zh-TW": "一張深色磨砂便籤：上方切換日期，中間寫今天要做的項目——按 Enter 加入、點圓圈勾完成、單擊文字改內容、✕ 刪除、一鍵清空已完成，頂部即時顯示「已完成 X/Y」與進度條。每一天的項目按日期分開存放，隨時可翻回前幾天補記或回顧，過了零點自動切到新的一天。勾選完成時小貓會開心反應並響一聲，全部打完還會冒泡慶祝；貓旁 Dock 常駐顯示今日完成進度；可設下班前提醒時間，到點由宿主託管在貓頭頂冒泡提醒今天還剩幾項（關掉視窗也照常提醒）。還能把當天清單連同貓咪抓拍匯出成 1080×1440 分享圖。便籤文字只寫入本技能隔離儲存，純離線、不連網。",
+    "en-US": "A dark frosted note card: switch dates at the top and write down what you need to do today — press Enter to add, click the circle to tick it off, click the text to edit, ✕ to delete, and clear all finished items in one click, with a live done/total counter and progress bar. Each day's items are stored separately by date, so you can flip back to earlier days any time; the note rolls over to a new day after midnight. Ticking something makes your cat react happily with a chime, and finishing everything pops a celebration bubble. The Skill Dock keeps today's progress, and an optional pre-clock-out reminder is hosted by the app so the cat still nudges you even when the window is closed. Export the day's list together with your cat's snapshot as a 1080×1440 share image. All note text lives only in this skill's isolated storage — fully offline, no network.",
+    "ja-JP": "ダークなすりガラス風メモ帳：上部で日付を切り替え、今日やることを書くだけ——Enter で追加、丸をクリックで完了、文字をクリックで編集、✕ で削除、完了済みを一括クリア。上部には「完了 X/Y」と進捗バーを常時表示します。日ごとに項目を分けて保存するので、前の日へ戻って追記や振り返りも自由、日付が変わると自動で新しい一日に切り替わります。完了にすると猫が喜んで鳴き、全部終わると吹き出しでお祝い。Dock には今日の進捗を常時表示し、退勤前のリマインダー時刻を設定すれば、ウィンドウを閉じていても猫が頭上に吹き出しで残りの件数を知らせます。当日のリストは猫のスナップショットと一緒に 1080×1440 の共有画像として書き出せます。メモの内容は本スキルの隔離ストレージにのみ保存され、完全オフラインで動作します。"
+  },
+  "privacyNote": {
+    "zh-CN": "100% 纯本地离线运行（零外网沙箱）：便签文字与日期分组只写入本技能隔离存储（上限 512 KB，较早日期会自动清理），不联网、不读取按键内容、密码框、窗口标题或系统状态；猫咪抓拍只在页面与分享图内渲染，不落盘、不上传；pet.reminder 仅用于下班前提醒，遵守全局免打扰与静音设置。",
+    "zh-TW": "100% 純本機離線執行（零外網沙箱）：便籤文字與日期分組只寫入本技能隔離儲存（上限 512 KB，較早日期會自動清理），不連網、不讀取按鍵內容、密碼框、視窗標題或系統狀態；貓咪抓拍只在頁面與分享圖內渲染，不落盤、不上傳；pet.reminder 僅用於下班前提醒，遵守全域免打擾與靜音設定。",
+    "en-US": "100% local and offline (zero-network sandbox): note text and date buckets are stored only in this skill's isolated storage (512 KB cap, older days are trimmed automatically). No network requests, no keystroke contents, password fields, window titles or system state are read. The cat snapshot is rendered only inside the page and the share image — never written to storage or uploaded. pet.reminder is used solely for the pre-clock-out reminder and respects global do-not-disturb and mute settings.",
+    "ja-JP": "100% ローカル・オフライン（通信ゼロのサンドボックス）：メモ本文と日付ごとのデータは本スキルの隔離ストレージにのみ保存されます（上限 512 KB、古い日付は自動的に整理）。通信は行わず、キー入力内容・パスワード欄・ウィンドウタイトル・システム状態は一切読み取りません。猫のスナップショットは画面と共有画像の中で描画されるだけで、保存も送信もされません。pet.reminder は退勤前リマインダーにのみ使用し、全体のサイレント／ミュート設定に従います。"
+  }
+}
