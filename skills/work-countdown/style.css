@@ -75,6 +75,24 @@ body[data-state="before"] .hero-pill {
   border-color: rgba(255, 206, 122, 0.3);
 }
 
+body[data-state="lunch"] .hero-pill {
+  background: rgba(255, 206, 122, 0.18);
+  color: #ffd58f;
+  border-color: rgba(255, 206, 122, 0.38);
+}
+
+body[data-state="lunch"] .hero-time {
+  color: #ffd58f;
+}
+
+body[data-state="lunch"] .bar-fill {
+  background: repeating-linear-gradient(
+    135deg,
+    #ffce7a 0 8px,
+    #e0a84f 8px 16px
+  );
+}
+
 .hero-time {
   margin-top: 10px;
   font-size: 46px;
@@ -116,11 +134,22 @@ body[data-state="off"] .hero-time {
 }
 
 .bar-track {
+  position: relative;
   margin-top: 8px;
   height: 10px;
   border-radius: 999px;
   background: #1f271b;
   overflow: hidden;
+}
+
+.bar-lunch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(255, 206, 122, 0.26);
+  border-left: 1px solid rgba(255, 206, 122, 0.55);
+  border-right: 1px solid rgba(255, 206, 122, 0.55);
+  pointer-events: none;
 }
 
 .bar-fill {
@@ -241,6 +270,34 @@ body[data-state="off"] .hero-time {
 
 .time-input:focus {
   border-color: rgba(199, 242, 74, 0.55);
+}
+
+.time-input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.time-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.time-pair .time-input {
+  padding: 6px 8px;
+}
+
+.time-sep {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.lunch-row {
+  transition: opacity 0.2s ease;
+}
+
+.lunch-row.is-off {
+  opacity: 0.5;
 }
 
 .switch-row {

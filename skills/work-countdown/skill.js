@@ -2,7 +2,15 @@
   'use strict';
 
   var STORAGE_KEY = 'cfg';
-  var DEFAULT_CFG = { start: '08:00', end: '17:30', remind: true, autoOpen: false };
+  var DEFAULT_CFG = {
+    start: '08:00',
+    end: '17:30',
+    remind: true,
+    autoOpen: false,
+    lunch: true,
+    lunchStart: '12:00',
+    lunchEnd: '13:00'
+  };
   var TICK_MS = 1000;
 
   var state = {
@@ -90,6 +98,57 @@
     return h > 0 ? h + ':' + p(m) + ':' + p(s) : p(m) + ':' + p(s);
   }
 
+  function minutesAt(ts) {
+    var d = new Date(ts);
+    return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+  }
+
+  /* 午休设置有效时返回 { start, end, dur }，否则 null（关闭、格式错、不在上下班之间都视为无午休） */
+  function getLunch(startMin, endMin) {
+    if (!state.cfg.lunch) return null;
+    var ls = toMin(state.cfg.lunchStart);
+    var le = toMin(state.cfg.lunchEnd);
+    if (ls === null || le === null) return null;
+    if (ls <= startMin || le >= endMin || le <= ls) return null;
+    return { start: ls, end: le, dur: le - ls };
+  }
+
+  /* 给定时刻的已工作时长（不含午休）与进度；now 支持小数分钟 */
+  function workMetrics(now, startMin, endMin) {
+    var li = getLunch(startMin, endMin);
+    var span = Math.max(1, endMin - startMin);
+    var total = Math.max(1, span - (li ? li.dur : 0));
+    var clamped = Math.max(startMin, Math.min(endMin, now));
+    var worked = clamped - startMin;
+    if (li) {
+      var overlap = Math.max(0, Math.min(clamped, li.end) - Math.max(startMin, li.start));
+      worked -= overlap;
+    }
+    worked = Math.max(0, Math.min(total, worked));
+    return { lunch: li, span: span, total: total, worked: worked, pct: worked / total };
+  }
+
+  function suggestLunch(startMin, endMin) {
+    var ls = toMin(DEFAULT_CFG.lunchStart);
+    var le = toMin(DEFAULT_CFG.lunchEnd);
+    if (ls > startMin && le < endMin) return { start: ls, end: le };
+    var span = endMin - startMin;
+    var half = Math.floor(span / 2 / 30) * 30;
+    var s = startMin + Math.max(30, half - 30);
+    var e = Math.min(endMin - 30, s + 60);
+    if (e - s < 30) return null;
+    return { start: s, end: e };
+  }
+
+  function readRange() {
+    var startMin = toMin(state.cfg.start);
+    var endMin = toMin(state.cfg.end);
+    if (startMin === null) startMin = toMin(DEFAULT_CFG.start);
+    if (endMin === null) endMin = toMin(DEFAULT_CFG.end);
+    if (endMin <= startMin) endMin = startMin + 60;
+    return { startMin: startMin, endMin: endMin };
+  }
+
   function buildOffBubble(startText, endText) {
     if (!state.cfg.remind) return undefined;
     var zh = isZh();
@@ -103,102 +162,171 @@
     };
   }
 
+  /* ---------- 猫旁 Skill Dock：待上班 → 上午 → 午休 → 下午 → 已下班 的链式倒数 ---------- */
+  function dockCtx() {
+    var k = api();
+    var r = readRange();
+    var li = getLunch(r.startMin, r.endMin);
+    return {
+      startMin: r.startMin,
+      endMin: r.endMin,
+      startText: toHHMM(r.startMin),
+      endText: toHHMM(r.endMin),
+      startTs: todayTsAt(r.startMin),
+      endTs: todayTsAt(r.endMin),
+      li: li,
+      lunchStartTs: li ? todayTsAt(li.start) : 0,
+      lunchEndTs: li ? todayTsAt(li.end) : 0,
+      zh: isZh(),
+      supportsCountdown: !!(k && k.dock && k.dock.supportsCountdown),
+      supportsProgress: !!(k && k.dock && k.dock.supportsProgress)
+    };
+  }
+
+  function progAt(ctx, ts) {
+    return workMetrics(minutesAt(ts), ctx.startMin, ctx.endMin).pct;
+  }
+
+  function makeOffPayload(ctx) {
+    var p = {
+      value: ctx.zh ? '已下班' : 'Off work',
+      badge: ctx.zh ? '收工啦' : 'Done',
+      accent: 'lime',
+      tooltip: ctx.zh ? '今天 ' + ctx.startText + ' - ' + ctx.endText + ' 已走完 · 点击查看今日活跃' : 'Shift ' + ctx.startText + ' - ' + ctx.endText + ' complete'
+    };
+    if (ctx.supportsProgress) p.progress = 1;
+    return p;
+  }
+
+  function makeLunchPayload(ctx, nowMs) {
+    var prog = progAt(ctx, ctx.lunchStartTs);
+    var p = {
+      value: fmtHMS(ctx.lunchEndTs - nowMs),
+      unit: ctx.zh ? '后上班' : 'left',
+      badge: ctx.zh ? '午休中' : 'Break',
+      accent: 'violet',
+      tooltip: ctx.zh
+        ? '午休 ' + toHHMM(ctx.li.start) + ' - ' + toHHMM(ctx.li.end) + ' · 已工作 ' + fmtClock(ctx.li.start - ctx.startMin) + ' · 距离下班还有 ' + fmtLeft(ctx.endMin - ctx.li.end)
+        : 'Break ' + toHHMM(ctx.li.start) + ' - ' + toHHMM(ctx.li.end) + ' · off at ' + ctx.endText
+    };
+    if (ctx.supportsProgress) p.progress = prog;
+    if (ctx.supportsCountdown) {
+      p.countdownTo = ctx.lunchEndTs;
+      p.onFinishNext = makeWorkPayload(ctx, ctx.lunchEndTs, false);
+    }
+    return p;
+  }
+
+  function makeWorkPayload(ctx, nowMs, morningWithLunch) {
+    var prog = progAt(ctx, nowMs);
+    var pctText = Math.round(prog * 100) + '%';
+    var p;
+    if (morningWithLunch) {
+      p = {
+        value: fmtHMS(ctx.lunchStartTs - nowMs),
+        unit: ctx.zh ? '午休' : 'break',
+        badge: ctx.zh ? '工作中' : 'Work',
+        accent: 'amber',
+        tooltip: ctx.zh
+          ? '预计 ' + ctx.endText + ' 收工 · ' + toHHMM(ctx.li.start) + ' - ' + toHHMM(ctx.li.end) + ' 午休 · 已完成 ' + pctText
+          : 'Clock-out ' + ctx.endText + ' · Break ' + toHHMM(ctx.li.start) + '-' + toHHMM(ctx.li.end) + ' · ' + pctText
+      };
+    } else {
+      p = {
+        value: fmtHMS(ctx.endTs - nowMs),
+        unit: ctx.zh ? '下班' : 'left',
+        badge: ctx.zh ? '工作中' : 'Work',
+        accent: 'amber',
+        tooltip: ctx.zh
+          ? '预计 ' + ctx.endText + ' 收工' + (ctx.li ? ' · 午休已休' : '') + ' · 已完成 ' + pctText
+          : 'Clock-out ' + ctx.endText + ' · ' + pctText
+      };
+    }
+    if (ctx.supportsProgress) p.progress = prog;
+    if (ctx.supportsCountdown) {
+      p.countdownTo = morningWithLunch ? ctx.lunchStartTs : ctx.endTs;
+      if (morningWithLunch) {
+        p.onFinishNext = makeLunchPayload(ctx, ctx.lunchStartTs);
+      } else {
+        var offBubble = buildOffBubble(ctx.startText, ctx.endText);
+        if (offBubble) p.onFinishBubble = offBubble;
+        p.onFinishNext = makeOffPayload(ctx);
+      }
+    }
+    return p;
+  }
+
+  function makeBeforePayload(ctx, nowMs) {
+    var p = {
+      value: fmtHMS(ctx.startTs - nowMs),
+      unit: ctx.zh ? '上班' : 'start',
+      badge: ctx.zh ? '待上班' : 'Soon',
+      accent: 'violet',
+      tooltip: ctx.zh
+        ? '今天 ' + ctx.startText + ' 上班 · ' + ctx.endText + ' 收工' + (ctx.li ? ' · 午休 ' + toHHMM(ctx.li.start) + ' - ' + toHHMM(ctx.li.end) : '')
+        : 'Starts ' + ctx.startText + ' · Ends ' + ctx.endText
+    };
+    if (ctx.supportsProgress) p.progress = 0;
+    if (ctx.supportsCountdown) {
+      p.countdownTo = ctx.startTs;
+      p.onFinishNext = makeWorkPayload(ctx, ctx.startTs, !!ctx.li);
+    }
+    return p;
+  }
+
+  function buildCurrentDock(nowMs) {
+    var ctx = dockCtx();
+    var phase;
+    var payload;
+    if (nowMs < ctx.startTs) {
+      phase = 'before';
+      payload = makeBeforePayload(ctx, nowMs);
+    } else if (nowMs >= ctx.endTs) {
+      phase = 'off';
+      payload = makeOffPayload(ctx);
+    } else if (ctx.li && nowMs < ctx.lunchStartTs) {
+      phase = 'morning';
+      payload = makeWorkPayload(ctx, nowMs, true);
+    } else if (ctx.li && nowMs < ctx.lunchEndTs) {
+      phase = 'lunch';
+      payload = makeLunchPayload(ctx, nowMs);
+    } else {
+      phase = ctx.li ? 'afternoon' : 'working';
+      payload = makeWorkPayload(ctx, nowMs, false);
+    }
+    return { ctx: ctx, phase: phase, payload: payload };
+  }
+
   function syncDock(force) {
     var k = api();
     if (!k || !k.dock || typeof k.dock.set !== 'function') return;
-    var startMin = toMin(state.cfg.start);
-    var endMin = toMin(state.cfg.end);
-    if (startMin === null) startMin = toMin(DEFAULT_CFG.start);
-    if (endMin === null) endMin = toMin(DEFAULT_CFG.end);
-    if (endMin <= startMin) endMin = startMin + 60;
-
-    var startText = toHHMM(startMin);
-    var endText = toHHMM(endMin);
-    var startTs = todayTsAt(startMin);
-    var endTs = todayTsAt(endMin);
     var now = Date.now();
-    var zh = isZh();
-    var supportsCountdown = !!k.dock.supportsCountdown;
-    var supportsProgress = !!k.dock.supportsProgress;
-
-    var phase = now < startTs ? 'before' : now >= endTs ? 'off' : 'working';
-    var progress = phase === 'off' ? 1 : phase === 'before' ? 0 : Math.max(0, Math.min(1, (now - startTs) / Math.max(1, endTs - startTs)));
+    var cur = buildCurrentDock(now);
+    var phase = cur.phase;
+    var payload = cur.payload;
+    var progress = cur.ctx.supportsProgress ? payload.progress || 0 : 0;
     var progBucket = Math.floor(progress * 20);
+
+    if (phase === 'off' && (state.lastDockPhase === 'afternoon' || state.lastDockPhase === 'working') && state.cfg.remind && state.notifiedOffDate !== todayIso()) {
+      state.notifiedOffDate = todayIso();
+      if (k.bubble && typeof k.bubble.show === 'function') {
+        var b = buildOffBubble(cur.ctx.startText, cur.ctx.endText);
+        if (b) {
+          try {
+            var br = k.bubble.show(b);
+            if (br && typeof br.catch === 'function') br.catch(function () {});
+          } catch (e) {}
+        }
+      }
+    }
 
     if (
       !force &&
-      supportsCountdown &&
+      cur.ctx.supportsCountdown &&
       phase === state.lastDockPhase &&
-      (phase === 'off' || !supportsProgress || progBucket === state.lastProgressBucket)
+      (phase === 'off' || phase === 'lunch' || !cur.ctx.supportsProgress || progBucket === state.lastProgressBucket)
     ) {
       return;
-    }
-
-    var payload;
-    if (phase === 'before') {
-      payload = {
-        value: fmtHMS(startTs - now),
-        unit: zh ? '上班' : 'start',
-        badge: zh ? '待上班' : 'Soon',
-        accent: 'violet',
-        tooltip: zh ? '今天 ' + startText + ' 上班 · ' + endText + ' 收工' : 'Starts ' + startText + ' · Ends ' + endText
-      };
-      if (supportsProgress) payload.progress = 0;
-      if (supportsCountdown) {
-        payload.countdownTo = startTs;
-        payload.onFinishNext = {
-          value: fmtHMS(endTs - startTs),
-          unit: zh ? '下班' : 'left',
-          badge: zh ? '工作中' : 'Work',
-          accent: 'amber',
-          tooltip: zh ? '预计 ' + endText + ' 收工 · 点击查看下班倒计时' : 'Clock-out ' + endText + ' · Click to open',
-          progress: 0,
-          countdownTo: endTs,
-          onFinish: 'keep',
-          onFinishBubble: buildOffBubble(startText, endText)
-        };
-      }
-    } else if (phase === 'working') {
-      payload = {
-        value: fmtHMS(endTs - now),
-        unit: zh ? '下班' : 'left',
-        badge: zh ? '工作中' : 'Work',
-        accent: 'amber',
-        tooltip: zh ? '预计 ' + endText + ' 收工 · 已完成 ' + Math.round(progress * 100) + '%' : 'Clock-out ' + endText + ' · ' + Math.round(progress * 100) + '%'
-      };
-      if (supportsProgress) payload.progress = progress;
-      if (supportsCountdown) {
-        payload.countdownTo = endTs;
-        var offBubble = buildOffBubble(startText, endText);
-        if (offBubble) payload.onFinishBubble = offBubble;
-        payload.onFinishNext = {
-          value: zh ? '已下班' : 'Off work',
-          badge: zh ? '收工啦' : 'Done',
-          accent: 'lime',
-          progress: 1,
-          tooltip: zh ? '今天已收工 · 点击查看今日活跃' : 'Shift done · Click to view stats'
-        };
-      }
-    } else {
-      payload = {
-        value: zh ? '已下班' : 'Off work',
-        badge: zh ? '收工啦' : 'Done',
-        accent: 'lime',
-        tooltip: zh ? '今天 ' + startText + ' - ' + endText + ' 已走完 · 点击查看今日活跃' : 'Shift ' + startText + ' - ' + endText + ' complete'
-      };
-      if (supportsProgress) payload.progress = 1;
-      if (state.lastDockPhase === 'working' && state.cfg.remind && state.notifiedOffDate !== todayIso()) {
-        state.notifiedOffDate = todayIso();
-        if (k.bubble && typeof k.bubble.show === 'function') {
-          var b = buildOffBubble(startText, endText);
-          if (b) {
-            try {
-              var br = k.bubble.show(b);
-              if (br && typeof br.catch === 'function') br.catch(function () {});
-            } catch (e) {}
-          }
-        }
-      }
     }
 
     var key = [
@@ -207,7 +335,8 @@
       payload.unit || '',
       payload.badge || '',
       typeof payload.progress === 'number' ? payload.progress.toFixed(2) : '',
-      state.cfg.remind ? '1' : '0'
+      state.cfg.remind ? '1' : '0',
+      cur.ctx.li ? toHHMM(cur.ctx.li.start) + '-' + toHHMM(cur.ctx.li.end) : '0'
     ].join('|');
     state.lastDockPhase = phase;
     state.lastProgressBucket = progBucket;
@@ -226,36 +355,12 @@
       syncDock(true);
       return;
     }
-    var startMin = toMin(state.cfg.start);
-    var endMin = toMin(state.cfg.end);
-    if (startMin === null) startMin = toMin(DEFAULT_CFG.start);
-    if (endMin === null) endMin = toMin(DEFAULT_CFG.end);
-    if (endMin <= startMin) endMin = startMin + 60;
     var now = Date.now();
-    var startTs = todayTsAt(startMin);
-    var endTs = todayTsAt(endMin);
-    var zh = isZh();
-    if (now >= startTs && now < endTs) {
-      try {
-        k.dock.set({
-          value: toHHMM(endMin),
-          unit: zh ? '下班' : 'off',
-          badge: zh ? '工作中' : 'Work',
-          accent: 'amber',
-          tooltip: zh ? '预计 ' + toHHMM(endMin) + ' 下班 · 点击打开' : 'Clock-out ' + toHHMM(endMin)
-        });
-      } catch (e) {}
-    } else if (now < startTs) {
-      try {
-        k.dock.set({
-          value: toHHMM(startMin),
-          unit: zh ? '上班' : 'start',
-          badge: zh ? '待上班' : 'Soon',
-          accent: 'violet',
-          tooltip: zh ? '今天 ' + toHHMM(startMin) + ' 上班' : 'Starts ' + toHHMM(startMin)
-        });
-      } catch (e) {}
-    }
+    var cur = buildCurrentDock(now);
+    if (cur.phase === 'off') return;
+    try {
+      k.dock.set(cur.payload);
+    } catch (e) {}
   }
 
   function showToast(text) {
@@ -291,10 +396,9 @@
 
   /* ---------- 渲染 ---------- */
   function renderCountdown() {
-    var startMin = toMin(state.cfg.start);
-    var endMin = toMin(state.cfg.end);
-    if (startMin === null) startMin = toMin(DEFAULT_CFG.start);
-    if (endMin === null) endMin = toMin(DEFAULT_CFG.end);
+    var r = readRange();
+    var startMin = r.startMin;
+    var endMin = r.endMin;
 
     var now = nowMinutes();
     var label = $('hero-label');
@@ -306,18 +410,34 @@
     var noteEl = $('bar-note');
     var workedEl = $('tile-worked');
 
+    var m = workMetrics(now, startMin, endMin);
+    var li = m.lunch;
+    var total = m.span;
+    var pct = Math.max(0, Math.min(100, Math.round(m.pct * 100)));
+
     $('bar-start').textContent = toHHMM(startMin);
     $('bar-end').textContent = toHHMM(endMin);
 
-    var total = endMin - startMin;
-    if (total <= 0) total = 60;
+    /* 进度条上的午休区间：上午结束时填充刚好走到这里，午休期间停住 */
+    var lunchBar = $('bar-lunch');
+    if (lunchBar) {
+      if (li) {
+        lunchBar.hidden = false;
+        lunchBar.style.left = (((li.start - startMin) / total) * 100).toFixed(2) + '%';
+        lunchBar.style.width = (((li.end - li.start) / total) * 100).toFixed(2) + '%';
+        lunchBar.title = '午休 ' + toHHMM(li.start) + ' - ' + toHHMM(li.end);
+      } else {
+        lunchBar.hidden = true;
+      }
+    }
+    var lunchRange = li ? '午休 ' + toHHMM(li.start) + ' - ' + toHHMM(li.end) : '';
 
     if (now < startMin) {
       document.body.setAttribute('data-state', 'before');
       label.textContent = '距上班';
       pill.textContent = '还没开始';
       timeEl.textContent = fmtLeft(startMin - now);
-      subEl.textContent = '今天 ' + toHHMM(startMin) + ' 开始，' + toHHMM(endMin) + ' 收工';
+      subEl.textContent = '今天 ' + toHHMM(startMin) + ' 开始，' + toHHMM(endMin) + ' 收工' + (li ? ' · ' + lunchRange : '');
       fill.style.width = '0%';
       pctEl.textContent = '0%';
       noteEl.textContent = '还没到上班时间';
@@ -333,22 +453,37 @@
       subEl.textContent = '已经多待了 ' + fmtLeft(now - endMin) + '，早点回家吧';
       fill.style.width = '100%';
       pctEl.textContent = '100%';
-      noteEl.textContent = '今天的 ' + toHHMM(startMin) + ' - ' + toHHMM(endMin) + ' 已走完';
-      if (workedEl) workedEl.textContent = fmtClock(total);
+      noteEl.textContent = '今天的 ' + toHHMM(startMin) + ' - ' + toHHMM(endMin) + ' 已走完' + (li ? '（含午休 ' + fmtClock(li.dur) + '）' : '');
+      if (workedEl) workedEl.textContent = fmtClock(m.total);
       return;
     }
 
-    var done = now - startMin;
-    var pct = Math.max(0, Math.min(100, Math.round((done / total) * 100)));
+    if (li && now >= li.start && now < li.end) {
+      document.body.setAttribute('data-state', 'lunch');
+      label.textContent = '距午休结束';
+      pill.textContent = '午休中';
+      timeEl.textContent = fmtLeft(li.end - now);
+      subEl.textContent = lunchRange + ' 休息中 · 距离下班还有 ' + fmtLeft(endMin - now);
+      fill.style.width = pct + '%';
+      pctEl.textContent = pct + '%';
+      noteEl.textContent = '午休中 · 已完成今天的 ' + pct + '%（午休不计入）';
+      if (workedEl) workedEl.textContent = fmtClock(m.worked);
+      return;
+    }
+
     document.body.setAttribute('data-state', 'working');
     label.textContent = '距下班';
     pill.textContent = '工作中';
     timeEl.textContent = fmtLeft(endMin - now);
-    subEl.textContent = '预计 ' + toHHMM(endMin) + ' 收工';
+    if (li) {
+      subEl.textContent = '预计 ' + toHHMM(endMin) + ' 收工 · ' + lunchRange + (now < li.start ? '' : ' 已休');
+    } else {
+      subEl.textContent = '预计 ' + toHHMM(endMin) + ' 收工';
+    }
     fill.style.width = pct + '%';
     pctEl.textContent = pct + '%';
     noteEl.textContent = '已完成今天的 ' + pct + '%';
-    if (workedEl) workedEl.textContent = fmtClock(done);
+    if (workedEl) workedEl.textContent = fmtClock(m.worked);
   }
 
   function renderHours() {
@@ -394,15 +529,28 @@
   function renderSwitches() {
     var remind = $('sw-remind');
     var open = $('sw-open');
+    var lunch = $('sw-lunch');
     if (remind) remind.setAttribute('aria-checked', state.cfg.remind ? 'true' : 'false');
     if (open) open.setAttribute('aria-checked', state.cfg.autoOpen ? 'true' : 'false');
+    if (lunch) lunch.setAttribute('aria-checked', state.cfg.lunch ? 'true' : 'false');
   }
 
   function renderInputs() {
     var s = $('in-start');
     var e = $('in-end');
+    var ls = $('in-lunch-start');
+    var le = $('in-lunch-end');
     if (s && document.activeElement !== s) s.value = state.cfg.start;
     if (e && document.activeElement !== e) e.value = state.cfg.end;
+    if (ls && document.activeElement !== ls) ls.value = state.cfg.lunchStart;
+    if (le && document.activeElement !== le) le.value = state.cfg.lunchEnd;
+    if (ls) ls.disabled = !state.cfg.lunch;
+    if (le) le.disabled = !state.cfg.lunch;
+    var row = $('lunch-times');
+    if (row) {
+      if (state.cfg.lunch) row.classList.remove('is-off');
+      else row.classList.add('is-off');
+    }
   }
 
   function renderAll() {
@@ -424,13 +572,28 @@
   function bind() {
     var s = $('in-start');
     var e = $('in-end');
+    var ls = $('in-lunch-start');
+    var le = $('in-lunch-end');
+
+    function syncInputs() {
+      if (s) s.value = state.cfg.start;
+      if (e) e.value = state.cfg.end;
+      if (ls) ls.value = state.cfg.lunchStart;
+      if (le) le.value = state.cfg.lunchEnd;
+    }
+
+    function lunchFits(startMin, endMin) {
+      var lstart = toMin(state.cfg.lunchStart);
+      var lend = toMin(state.cfg.lunchEnd);
+      return lstart !== null && lend !== null && lstart > startMin && lend < endMin && lend > lstart;
+    }
 
     function onTimeChange() {
       var startMin = toMin(s.value);
       var endMin = toMin(e.value);
       if (startMin === null || endMin === null) {
         showToast('时间格式不对，请重新选择');
-        renderInputs();
+        syncInputs();
         return;
       }
       if (endMin <= startMin) {
@@ -439,12 +602,83 @@
       }
       state.cfg.start = toHHMM(startMin);
       state.cfg.end = toHHMM(endMin);
+      var lunchOff = false;
+      if (state.cfg.lunch && !lunchFits(startMin, endMin)) {
+        state.cfg.lunch = false;
+        lunchOff = true;
+      }
       applyAndPersist();
-      showToast('已保存：' + state.cfg.start + ' - ' + state.cfg.end);
+      syncInputs();
+      showToast(
+        '已保存：' + state.cfg.start + ' - ' + state.cfg.end +
+          (lunchOff ? '（新时段放不下午休，已关闭中午休息）' : state.cfg.lunch ? ' · 午休 ' + state.cfg.lunchStart + ' - ' + state.cfg.lunchEnd : '')
+      );
+    }
+
+    function onLunchChange() {
+      var startMin = toMin(state.cfg.start);
+      var endMin = toMin(state.cfg.end);
+      if (startMin === null) startMin = toMin(DEFAULT_CFG.start);
+      if (endMin === null) endMin = toMin(DEFAULT_CFG.end);
+      if (endMin <= startMin) endMin = startMin + 60;
+      var lstart = toMin(ls.value);
+      var lend = toMin(le.value);
+      if (lstart === null || lend === null) {
+        showToast('午休时间格式不对，请重新选择');
+        syncInputs();
+        return;
+      }
+      if (lend <= lstart) {
+        showToast('午休结束时间要晚于开始时间');
+        syncInputs();
+        return;
+      }
+      if (lstart <= startMin || lend >= endMin) {
+        showToast('午休时间需要在上班和下班时间之间');
+        syncInputs();
+        return;
+      }
+      state.cfg.lunchStart = toHHMM(lstart);
+      state.cfg.lunchEnd = toHHMM(lend);
+      state.cfg.lunch = true;
+      applyAndPersist();
+      syncInputs();
+      showToast('已保存午休：' + state.cfg.lunchStart + ' - ' + state.cfg.lunchEnd);
     }
 
     if (s) s.addEventListener('change', onTimeChange);
     if (e) e.addEventListener('change', onTimeChange);
+    if (ls) ls.addEventListener('change', onLunchChange);
+    if (le) le.addEventListener('change', onLunchChange);
+
+    var lunchSw = $('sw-lunch');
+    if (lunchSw) {
+      lunchSw.addEventListener('click', function () {
+        if (state.cfg.lunch) {
+          state.cfg.lunch = false;
+          applyAndPersist();
+          showToast('已关闭中午休息');
+          return;
+        }
+        var startMin = toMin(state.cfg.start);
+        var endMin = toMin(state.cfg.end);
+        if (startMin === null) startMin = toMin(DEFAULT_CFG.start);
+        if (endMin === null) endMin = toMin(DEFAULT_CFG.end);
+        if (endMin <= startMin) endMin = startMin + 60;
+        if (!lunchFits(startMin, endMin)) {
+          var sug = suggestLunch(startMin, endMin);
+          if (!sug) {
+            showToast('当前上下班时间放不下午休，先把时间拉开一些');
+            return;
+          }
+          state.cfg.lunchStart = toHHMM(sug.start);
+          state.cfg.lunchEnd = toHHMM(sug.end);
+        }
+        state.cfg.lunch = true;
+        applyAndPersist();
+        showToast('已开启中午休息：' + state.cfg.lunchStart + ' - ' + state.cfg.lunchEnd);
+      });
+    }
 
     var remind = $('sw-remind');
     if (remind) {
@@ -476,12 +710,30 @@
             return;
           }
           state.cfg.end = toHHMM(endMin);
+          if (state.cfg.lunch && !lunchFits(startMin, endMin)) {
+            state.cfg.lunch = false;
+          }
+        } else if (mode === 'lunch') {
+          var st = toMin(state.cfg.start) || toMin(DEFAULT_CFG.start);
+          var en = toMin(state.cfg.end) || toMin(DEFAULT_CFG.end);
+          var dls = toMin(DEFAULT_CFG.lunchStart);
+          var dle = toMin(DEFAULT_CFG.lunchEnd);
+          if (!(dls > st && dle < en)) {
+            showToast('当前上下班时间放不下 12:00 - 13:00，请先调整上下班时间');
+            return;
+          }
+          state.cfg.lunch = true;
+          state.cfg.lunchStart = DEFAULT_CFG.lunchStart;
+          state.cfg.lunchEnd = DEFAULT_CFG.lunchEnd;
         } else {
           state.cfg.start = DEFAULT_CFG.start;
           state.cfg.end = DEFAULT_CFG.end;
+          state.cfg.lunch = DEFAULT_CFG.lunch;
+          state.cfg.lunchStart = DEFAULT_CFG.lunchStart;
+          state.cfg.lunchEnd = DEFAULT_CFG.lunchEnd;
         }
         applyAndPersist();
-        showToast('已调整为 ' + state.cfg.start + ' - ' + state.cfg.end);
+        showToast('已调整为 ' + state.cfg.start + ' - ' + state.cfg.end + (state.cfg.lunch ? ' · 午休 ' + state.cfg.lunchStart + ' - ' + state.cfg.lunchEnd : ''));
       });
     }
 
@@ -558,12 +810,24 @@
       try {
         var saved = await k.storage.get(STORAGE_KEY);
         if (saved && typeof saved === 'object') {
+          var lsMin = toMin(saved.lunchStart);
+          var leMin = toMin(saved.lunchEnd);
           state.cfg = {
             start: typeof saved.start === 'string' ? saved.start : DEFAULT_CFG.start,
             end: typeof saved.end === 'string' ? saved.end : DEFAULT_CFG.end,
             remind: saved.remind !== false,
-            autoOpen: saved.autoOpen === true
+            autoOpen: saved.autoOpen === true,
+            lunch: saved.lunch !== false,
+            lunchStart: lsMin !== null ? toHHMM(lsMin) : DEFAULT_CFG.lunchStart,
+            lunchEnd: leMin !== null ? toHHMM(leMin) : DEFAULT_CFG.lunchEnd
           };
+          var rs = toMin(state.cfg.start);
+          var re = toMin(state.cfg.end);
+          if (rs !== null && re !== null && re > rs && state.cfg.lunch) {
+            var l1 = toMin(state.cfg.lunchStart);
+            var l2 = toMin(state.cfg.lunchEnd);
+            if (l1 === null || l2 === null || l1 <= rs || l2 >= re || l2 <= l1) state.cfg.lunch = false;
+          }
         }
       } catch (err) {
         /* 读不到就用默认值 */

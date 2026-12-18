@@ -3761,7 +3761,7 @@
       "schemaVersion": 1,
       "id": "work-countdown",
       "code": "KCS-WORK-COUNTDOWN",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "apiVersion": 1,
       "minClientVersion": "5.2.3",
       "author": "老吴 (Hxc0815)",
@@ -3803,21 +3803,21 @@
         "ja-JP": "退勤までの残り時間がひと目で分かり、時間になると猫が知らせます"
       },
       "description": {
-        "zh-CN": "一个只做一件事的倒计时面板：把上班时间和下班时间填进去，它会实时倒数距离下班还有多久，并用一条进度条显示今天已经走完了百分之多少。v1.1.0 全面适配 KuroCat v5.2.5 底部 Skill Dock：关掉窗口后小猫旁照常由客户端原生秒级倒数并展示工作日发光进度条，到点自动弹头顶「到点下班啦」气泡并切换为绿标「已下班」（同时支持待上班 → 工作中自动衔接）。面板底部还有今日按键与鼠标的活跃量、每小时活跃柱状图，数据全部来自 KuroCat 内核脱敏后的每小时数字聚合，只统计次数、不记录任何按下的内容。上下班时间与提醒偏好只写进本技能自己的隔离存储，纯离线运行、不联网。",
-        "zh-TW": "只做一件事的倒數面板：填入上班與下班時間，它會即時倒數距離下班還有多久，並用進度條顯示今天已走完多少。v1.1.0 全面適配 KuroCat v5.2.5 底部 Skill Dock：關窗後小貓旁照常原生秒級倒數與進度條，到點自動彈下班氣泡並切換已下班綠標。面板下方顯示今日按鍵與滑鼠活躍量、每小時活躍柱狀圖，純離線、不連網。",
-        "en-US": "A countdown panel that does one job: set your start and end time and it ticks down to clock-out with a workday progress bar. Version 1.1.0 integrates KuroCat v5.2.5 Skill Dock: close the window anytime and your cat's dock keeps counting down natively every second with a glowing workday progress bar, pops a clock-out celebration bubble at zero, and automatically switches to an Off-Work badge (even auto-chaining from before-work into work hours). Below you get today's desensitised keystroke/click counts and hourly chart—100% offline.",
-        "ja-JP": "やることは一つ、退勤までのカウントダウン。始業時刻と終業時刻を入れると残り時間をリアルタイムで表示し、勤務時間の進捗バーも表示します。終業時刻になると猫がリマインドし、パネルを自動で開くこともできます。下部には今日のキー入力・クリック回数と時間帯別のアクティブ推移を表示しますが、これは KuroCat カーネルが匿名化した毎時の数値集計のみで、入力内容は一切記録しません。設定は本スキルの隔離ストレージにのみ保存され、完全オフラインで動作します。"
+        "zh-CN": "一个只做一件事的倒计时面板：把上班时间和下班时间填进去，它会实时倒数距离下班还有多久，并用一条进度条显示今天已经走完了百分之多少。v1.1.0 全面适配 KuroCat v5.2.5 底部 Skill Dock：关掉窗口后小猫旁照常由客户端原生秒级倒数并展示工作日发光进度条，到点自动弹头顶「到点下班啦」气泡并切换为绿标「已下班」（同时支持待上班 → 工作中自动衔接）。面板底部还有今日按键与鼠标的活跃量、每小时活跃柱状图，数据全部来自 KuroCat 内核脱敏后的每小时数字聚合，只统计次数、不记录任何按下的内容。上下班时间与提醒偏好只写进本技能自己的隔离存储，纯离线运行、不联网。v1.2.0 新增「中午休息时间」：默认 12:00 - 13:00，可在设置里自由开关和修改起止时间。午休期间不计入已工作时长，进度条停在午休开始处并标出午休区间，面板切换为「午休中」倒数到午休结束；猫旁 Skill Dock 也会自动按 待上班 → 上午 → 午休中 → 下午 → 已下班 的顺序衔接倒数。",
+        "zh-TW": "只做一件事的倒數面板：填入上班與下班時間，它會即時倒數距離下班還有多久，並用進度條顯示今天已走完多少。v1.1.0 全面適配 KuroCat v5.2.5 底部 Skill Dock：關窗後小貓旁照常原生秒級倒數與進度條，到點自動彈下班氣泡並切換已下班綠標。面板下方顯示今日按鍵與滑鼠活躍量、每小時活躍柱狀圖，純離線、不連網。v1.2.0 新增「中午休息時間」（預設 12:00 - 13:00，可開關與修改）：午休不計入已工作時長，進度條停在午休開始處並標出午休區間，面板切換為「午休中」倒數至午休結束。",
+        "en-US": "A countdown panel that does one job: set your start and end time and it ticks down to clock-out with a workday progress bar. Version 1.1.0 integrates KuroCat v5.2.5 Skill Dock: close the window anytime and your cat's dock keeps counting down natively every second with a glowing workday progress bar, pops a clock-out celebration bubble at zero, and automatically switches to an Off-Work badge (even auto-chaining from before-work into work hours). Below you get today's desensitised keystroke/click counts and hourly chart—100% offline. New in v1.2.0: a configurable lunch break (default 12:00 - 13:00, can be toggled and edited). Lunch time never counts as worked time: the progress bar pauses at lunch start with the break marked on the track, the panel switches to an On-break countdown to lunch end, and the Skill Dock chains before-work → morning → lunch → afternoon → off-work automatically.",
+        "ja-JP": "やることは一つ、退勤までのカウントダウン。始業時刻と終業時刻を入れると残り時間をリアルタイムで表示し、勤務時間の進捗バーも表示します。終業時刻になると猫がリマインドし、パネルを自動で開くこともできます。下部には今日のキー入力・クリック回数と時間帯別のアクティブ推移を表示しますが、これは KuroCat カーネルが匿名化した毎時の数値集計のみで、入力内容は一切記録しません。設定は本スキルの隔離ストレージにのみ保存され、完全オフラインで動作します。v1.2.0 で昼休み時間（既定 12:00 - 13:00、オン/オフと時刻変更が可能）を追加しました。昼休みは勤務時間に含まれず、進捗バーは昼休み開始位置で停止し、パネルは「昼休み中」表示に切り替わります。"
       },
       "privacyNote": {
-        "zh-CN": "100% 本地离线：上下班时间、提醒开关只写入技能自己的隔离存储；活跃数据只读取内核脱敏后的每小时次数聚合，不接触任何按键字符、密码框或窗口标题；不联网、不读写剪贴板。",
+        "zh-CN": "100% 本地离线：上下班时间、午休时段、提醒开关只写入技能自己的隔离存储；活跃数据只读取内核脱敏后的每小时次数聚合，不接触任何按键字符、密码框或窗口标题；不联网、不读写剪贴板。",
         "zh-TW": "100% 本機離線：上下班時間與提醒開關只寫入技能自己的隔離儲存；活躍資料只讀取內核脫敏後的每小時次數聚合，不接觸任何按鍵字元、密碼框或視窗標題；不連網。",
-        "en-US": "100% local and offline: work hours and the reminder switch live only in this skill's sandboxed storage. Activity figures come from the kernel's desensitised hourly counts — no key characters, password fields or window titles are ever read. No network access, no clipboard access.",
+        "en-US": "100% local and offline: work hours, lunch break times and the reminder switch live only in this skill's sandboxed storage. Activity figures come from the kernel's desensitised hourly counts — no key characters, password fields or window titles are ever read. No network access, no clipboard access.",
         "ja-JP": "100% ローカル・オフライン：勤務時間とリマインダー設定は本スキルの隔離ストレージにのみ保存されます。アクティブ度はカーネルが匿名化した毎時の回数のみを参照し、キー入力内容・パスワード欄・ウィンドウタイトルは一切読み取りません。"
       },
       "sourcePath": "skills/work-countdown",
-      "packFile": "packs/work-countdown@1.1.0.kcskill.json",
-      "packSha256": "e0c807fc96e85417723de49faa2c24f6a42d2e2474afbfda7e0d2d4ef3d786ef",
-      "packBytes": 35971,
+      "packFile": "packs/work-countdown@1.2.0.kcskill.json",
+      "packSha256": "27b522f4cd7bcf2d631bb060329b1c1cf1e8c71351325cccf851864bc9a5f9f2",
+      "packBytes": 49771,
       "iconSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" width=\"64\" height=\"64\">\n  <rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"16\" fill=\"#12160f\"/>\n  <circle cx=\"32\" cy=\"30\" r=\"17\" fill=\"none\" stroke=\"#2c3527\" stroke-width=\"4\"/>\n  <path d=\"M32 13a17 17 0 0 1 14.7 8.5\" fill=\"none\" stroke=\"#c7f24a\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n  <path d=\"M32 21v10l7 4\" fill=\"none\" stroke=\"#f7f4ed\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n  <rect x=\"16\" y=\"51\" width=\"32\" height=\"6\" rx=\"3\" fill=\"#2c3527\"/>\n  <rect x=\"16\" y=\"51\" width=\"22\" height=\"6\" rx=\"3\" fill=\"#c7f24a\"/>\n</svg>"
     }
   ]

@@ -23,7 +23,7 @@
           <span id="bar-pct">0%</span>
           <span id="bar-end">17:30</span>
         </div>
-        <div class="bar-track"><span class="bar-fill" id="bar-fill"></span></div>
+        <div class="bar-track"><span class="bar-fill" id="bar-fill"></span><span class="bar-lunch" id="bar-lunch" hidden></span></div>
         <div class="bar-note" id="bar-note">已完成今天的 0%</div>
       </section>
 
@@ -65,6 +65,22 @@
           <input class="time-input" type="time" id="in-end" step="60" value="17:30" />
         </div>
 
+        <button class="switch-row" id="sw-lunch" type="button" role="switch" aria-checked="true">
+          <span class="switch-text">
+            <span class="switch-title">中午休息时间</span>
+            <span class="switch-hint">午休不算已工作，进度条停在午休开始处</span>
+          </span>
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </button>
+        <div class="row lunch-row" id="lunch-times">
+          <label class="row-label" for="in-lunch-start">午休时间</label>
+          <span class="time-pair">
+            <input class="time-input" type="time" id="in-lunch-start" step="60" value="12:00" aria-label="午休开始时间" />
+            <span class="time-sep">—</span>
+            <input class="time-input" type="time" id="in-lunch-end" step="60" value="13:00" aria-label="午休结束时间" />
+          </span>
+        </div>
+
         <button class="switch-row" id="sw-remind" type="button" role="switch" aria-checked="true">
           <span class="switch-text">
             <span class="switch-title">到点让小猫提醒我</span>
@@ -83,6 +99,7 @@
 
         <div class="quick-row">
           <button class="chip" data-shift="early">提前 30 分钟收工</button>
+          <button class="chip" data-shift="lunch">午休 12:00 - 13:00</button>
           <button class="chip" data-shift="reset">恢复 08:00 - 17:30</button>
         </div>
       </section>
