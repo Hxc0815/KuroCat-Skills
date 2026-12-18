@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "kuro-calc",
+  "code": "KCS-KURO-CALC",
+  "version": "1.0.0",
+  "apiVersion": 2,
+  "minClientVersion": "5.2.5",
+  "author": "老吴 (Hxc0815)",
+  "authorUrl": "https://github.com/Hxc0815",
+  "license": "MIT",
+  "official": false,
+  "featured": false,
+  "category": "productivity",
+  "platforms": [
+    "windows",
+    "macos",
+    "linux"
+  ],
+  "offlineOnly": true,
+  "permissions": [
+    "storage.local"
+  ],
+  "sourceUrl": "https://github.com/qianyiai/KuroCat-Skills/tree/main/skills/kuro-calc",
+  "window": {
+    "width": 420,
+    "height": 660,
+    "resizable": true,
+    "minWidth": 360,
+    "minHeight": 560
+  },
+  "name": {
+    "zh-CN": "猫猫计算器",
+    "zh-TW": "貓貓計算機",
+    "en-US": "KuroCalc",
+    "ja-JP": "くろ電卓"
+  },
+  "tagline": {
+    "zh-CN": "亮绿深色 / 米白黄两套配色，四则运算 + 科学小键，键盘盲打也能算",
+    "zh-TW": "亮綠深色 / 米白黃兩套配色，四則運算 + 科學小鍵，鍵盤盲打也能算",
+    "en-US": "Dark-green and cream-yellow skins, arithmetic plus handy science keys, full keyboard input",
+    "ja-JP": "ダークグリーン／クリームイエローの2スキン、四則演算と便利な科学キー、キーボード入力対応"
+  },
+  "description": {
+    "zh-CN": "一只安静好用的桌面计算器：上方算式、下方大号结果，自动千分位、超长自动缩放。按钮参照 iOS 风计算器布局——顶部一排小胶囊（√、π、x²、⌫），主键盘 4 列大圆角键（C、+/−、%、运算符列 + 数字区，0 跨两列，右下角实心 =）。支持加减乘除、百分比、正负号、平方根、π、平方与退格；按完运算符后当前数字仍留在输入区，连续按 = 会用结果自乘；错误（如负数开方）会显示「错误」并自动恢复。完整键盘操作：数字、+ − * /、Enter 或 = 求值、Backspace 退格、Delete/Esc 清空、C 清空、Ctrl/Cmd+C 复制结果。两套配色可在右上角 ⚙ 设置里切换：深色亮绿（#16181b + #8ede5a）与米白黄（奶油底 + 暖黄），切换即时生效并记住；最后一次算式与结果也会保存在本技能隔离存储。100% 纯本地离线，仅申请 storage.local，不联网、不读按键内容。",
+    "zh-TW": "一隻安靜好用的桌面計算機：上方算式、下方大號結果，自動千分位、超長自動縮放。按鈕參照 iOS 風計算機佈局——頂部一排小膠囊（√、π、x²、⌫），主鍵盤 4 欄大圓角鍵（C、+/−、%、運算符欄 + 數字區，0 跨兩欄，右下角實心 =）。支援加減乘除、百分比、正負號、平方根、π、平方與退格；按完運算符後目前數字仍留在輸入區，連續按 = 會用結果自乘；錯誤（如負數開方）會顯示「錯誤」並自動恢復。完整鍵盤操作：數字、+ − * /、Enter 或 = 求值、Backspace 退格、Delete/Esc 清空、C 清空、Ctrl/Cmd+C 複製結果。兩套配色可在右上角 ⚙ 設定裡切換：深色亮綠（#16181b + #8ede5a）與米白黃（奶油底 + 暖黃），切換即時生效並記住；最後一次算式與結果也會保存在本技能隔離儲存。100% 純本地離線，僅申請 storage.local，不連網、不讀按鍵內容。",
+    "en-US": "A quiet, handy desktop calculator: expression on top, big result below, automatic thousands separators and auto-shrink for long numbers. Key layout follows an iOS-style calculator — a row of small function pills on top (√, π, x², ⌫) and a 4-column grid of big rounded keys (C, +/−, %, operator column plus number pad, 0 spanning two columns, solid = at bottom right). Supports + − × ÷, percent, sign flip, square root, π, square and backspace; after pressing an operator the current number stays in the entry area, and pressing = again squares the result; errors such as the square root of a negative number show \"Error\" and recover automatically. Full keyboard control: digits, + − * /, Enter or = to evaluate, Backspace to delete, Delete/Esc to clear, C to clear, Ctrl/Cmd+C to copy the result. Two color themes can be switched in the top-right ⚙ settings: Dark green (#16181b + #8ede5a) and Cream yellow (cream base + warm yellow); switching applies instantly and is remembered, and the last expression and result are saved too. 100% local and offline, requests only storage.local, no network, never reads keystroke contents.",
+    "ja-JP": "静かで使いやすいデスクトップ電卓：上部に式、下部に大きな結果、桁区切り自動表示と長い数字の自動縮小つき。キー配置は iOS 風電卓——上部に小さなファンクションピル（√、π、x²、⌫）、本体は 4 列の大きな角丸キー（C、+/−、%、演算子列＋数字キー、0 は 2 列分、右下は塗りつぶしの =）。四則演算、パーセント、符号反転、平方根、π、2 乗、バックスペースに対応。演算子を押した後も入力中の数字はそのまま残り、続けて = を押すと結果を 2 乗します。負数の平方根などのエラーは「エラー」と表示して自動復帰。キーボード操作にも完全対応：数字、+ − * /、Enter または = で計算、Backspace で削除、Delete/Esc でクリア、C でクリア、Ctrl/Cmd+C で結果コピー。右上の ⚙ 設定で配色を切替可能：ダークグリーン（#16181b + #8ede5a）とクリームイエロー（クリーム地＋暖かい黄色）。切替は即時反映され記憶され、最後の式と結果も保存されます。100% ローカル・オフライン、権限は storage.local のみ、通信なし、キー入力内容は読み取りません。"
+  },
+  "privacyNote": {
+    "zh-CN": "100% 纯本地离线运行（零外网沙箱）：仅申请 storage.local，只在本技能隔离存储（上限 512 KB）里保存配色偏好与最近一次算式/结果（几十字节）；不联网、不发起任何请求、不读取按键内容、密码框、窗口标题或系统状态，不含统计、埋点或广告。",
+    "zh-TW": "100% 純本地離線執行（零外網沙箱）：僅申請 storage.local，只在本技能隔離儲存（上限 512 KB）裡保存配色偏好與最近一次算式/結果（數十位元組）；不連網、不發起任何請求、不讀取按鍵內容、密碼框、視窗標題或系統狀態，不含統計、埋點或廣告。",
+    "en-US": "100% local and offline (zero-network sandbox): requests only storage.local and stores just the color theme preference plus the last expression/result (a few dozen bytes) in this skill's isolated storage (512 KB cap). No network access, no requests, no reading of keystroke contents, password fields, window titles or system state; no analytics, tracking or ads.",
+    "ja-JP": "100% ローカル・オフライン（通信ゼロのサンドボックス）：権限は storage.local のみ、本スキルの隔離ストレージ（上限 512 KB）に配色設定と直近の式・結果（数十バイト）だけを保存します。通信やリクエストは一切行わず、キー入力内容・パスワード欄・ウィンドウタイトル・システム状態も読み取りません。統計・トラッキング・広告はありません。"
+  }
+}

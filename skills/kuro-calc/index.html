@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>猫猫计算器 · KuroCat</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body data-theme="dark">
+    <div id="root">
+      <header class="hdr">
+        <span class="brand"><span class="brand-emoji" aria-hidden="true">🧮</span>猫猫计算器</span>
+        <span class="spacer"></span>
+        <button class="icon-btn" id="btn-copy" type="button" title="复制结果（Ctrl+C）" aria-label="复制结果">⧉</button>
+        <button class="icon-btn" id="btn-settings" type="button" title="设置" aria-expanded="false" aria-controls="settings">⚙</button>
+      </header>
+
+      <section class="settings" id="settings" hidden>
+        <div class="set-row">
+          <span class="set-label">配色皮肤</span>
+          <div class="seg" role="group" aria-label="配色皮肤">
+            <button class="seg-btn active" data-theme-pick="dark" type="button">深色亮绿</button>
+            <button class="seg-btn" data-theme-pick="cream" type="button">米白黄</button>
+          </div>
+        </div>
+        <div class="set-note">切换即生效并记住；配色与最近一次结果只保存在本技能隔离存储里。</div>
+      </section>
+
+      <section class="screen" aria-live="polite">
+        <div id="expr"></div>
+        <div id="result">0</div>
+      </section>
+
+      <div class="fn-row">
+        <button class="key fn" data-k="sqrt" type="button" title="平方根（先输数字再按 √）">√</button>
+        <button class="key fn" data-k="pi" type="button" title="圆周率 π">π</button>
+        <button class="key fn" data-k="sqr" type="button" title="平方 x²">x²</button>
+        <button class="key fn" data-k="back" type="button" title="退格（Backspace）">⌫</button>
+      </div>
+
+      <div id="pad">
+        <button class="key clear" data-k="clear" type="button" title="清空（Esc / Delete / C）">C</button>
+        <button class="key" data-k="neg" type="button" title="正负号">+/−</button>
+        <button class="key" data-k="pct" type="button" title="百分比">%</button>
+        <button class="key op" data-k="/" type="button" title="除">/</button>
+
+        <button class="key" data-k="7" type="button">7</button>
+        <button class="key" data-k="8" type="button">8</button>
+        <button class="key" data-k="9" type="button">9</button>
+        <button class="key op" data-k="*" type="button" title="乘">×</button>
+
+        <button class="key" data-k="4" type="button">4</button>
+        <button class="key" data-k="5" type="button">5</button>
+        <button class="key" data-k="6" type="button">6</button>
+        <button class="key op" data-k="-" type="button" title="减">−</button>
+
+        <button class="key" data-k="1" type="button">1</button>
+        <button class="key" data-k="2" type="button">2</button>
+        <button class="key" data-k="3" type="button">3</button>
+        <button class="key op" data-k="+" type="button" title="加">+</button>
+
+        <button class="key zero" data-k="0" type="button">0</button>
+        <button class="key" data-k="." type="button" title="小数点">.</button>
+        <button class="key equal" data-k="=" type="button" title="等于（Enter）">=</button>
+      </div>
+
+      <div class="toast" id="toast" role="status" hidden></div>
+    </div>
+    <script src="./skill.js"></script>
+  </body>
+</html>
