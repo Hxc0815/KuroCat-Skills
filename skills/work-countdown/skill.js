@@ -9,8 +9,14 @@
     autoOpen: false,
     lunch: true,
     lunchStart: '12:00',
-    lunchEnd: '13:00'
+    lunchEnd: '13:00',
+    skin: 'dark'
   };
+  var SKIN_NAMES = { dark: '暗夜亮绿', cream: '浅米色', aqua: '水漾蓝' };
+
+  function normalizeSkin(raw) {
+    return raw === 'cream' || raw === 'aqua' ? raw : 'dark';
+  }
   var TICK_MS = 1000;
 
   var state = {
@@ -535,6 +541,16 @@
     if (lunch) lunch.setAttribute('aria-checked', state.cfg.lunch ? 'true' : 'false');
   }
 
+  function renderSkin() {
+    var skin = normalizeSkin(state.cfg.skin);
+    state.cfg.skin = skin;
+    document.body.setAttribute('data-skin', skin);
+    var chips = document.querySelectorAll('[data-skin-pick]');
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].setAttribute('aria-checked', chips[i].getAttribute('data-skin-pick') === skin ? 'true' : 'false');
+    }
+  }
+
   function renderInputs() {
     var s = $('in-start');
     var e = $('in-end');
@@ -554,6 +570,7 @@
   }
 
   function renderAll() {
+    renderSkin();
     renderCountdown();
     renderTiles();
     renderHours();
@@ -737,6 +754,18 @@
       });
     }
 
+    var skinBtns = document.querySelectorAll('[data-skin-pick]');
+    for (var j = 0; j < skinBtns.length; j++) {
+      skinBtns[j].addEventListener('click', function (ev) {
+        var next = normalizeSkin(ev.currentTarget.getAttribute('data-skin-pick'));
+        if (next === state.cfg.skin) return;
+        state.cfg.skin = next;
+        saveCfg();
+        renderSkin();
+        showToast('已切换皮肤：' + SKIN_NAMES[next]);
+      });
+    }
+
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) {
         renderAll();
@@ -819,7 +848,8 @@
             autoOpen: saved.autoOpen === true,
             lunch: saved.lunch !== false,
             lunchStart: lsMin !== null ? toHHMM(lsMin) : DEFAULT_CFG.lunchStart,
-            lunchEnd: leMin !== null ? toHHMM(leMin) : DEFAULT_CFG.lunchEnd
+            lunchEnd: leMin !== null ? toHHMM(leMin) : DEFAULT_CFG.lunchEnd,
+            skin: normalizeSkin(saved.skin)
           };
           var rs = toMin(state.cfg.start);
           var re = toMin(state.cfg.end);
