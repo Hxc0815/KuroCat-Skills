@@ -2,22 +2,60 @@
   'use strict';
 
   var STORAGE_KEY = 'cfg';
+  var PUNCH_KEY = 'punch';
   var DEFAULT_CFG = {
     start: '08:00',
     end: '17:30',
     remind: true,
     autoOpen: false,
+    autoPunch: true,
     lunch: true,
     lunchStart: '12:00',
     lunchEnd: '13:00',
-    skin: 'dark'
+    skin: 'dark',
+    preRemind: true,
+    preLead: 10,
+    overtime: true,
+    payday: 15,
+    sedRemind: true,
+    sedEvery: 45,
+    waterRemind: true,
+    waterEvery: 60
   };
   var SKIN_NAMES = { dark: '暗夜亮绿', cream: '浅米色', aqua: '水漾蓝' };
+  var LEAD_OPTIONS = [5, 10, 15, 20, 30];
+  var SED_OPTIONS = [30, 45, 60, 90];
+  var WATER_OPTIONS = [30, 45, 60, 90, 120];
+  var PRE_REMIND_ID = 'pre-off';
+  var SED_REMIND_ID = 'sedentary';
+  var WATER_REMIND_ID = 'water';
+  var WEEKDAY_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
 
   function normalizeSkin(raw) {
     return raw === 'cream' || raw === 'aqua' ? raw : 'dark';
   }
+
+  function normalizeLead(raw) {
+    var n = parseInt(raw, 10);
+    return LEAD_OPTIONS.indexOf(n) >= 0 ? n : 10;
+  }
+
+  function normalizePayday(raw) {
+    var n = parseInt(raw, 10);
+    return n >= 1 && n <= 31 ? n : 15;
+  }
+
+  function normalizeSed(raw) {
+    var n = parseInt(raw, 10);
+    return SED_OPTIONS.indexOf(n) >= 0 ? n : 45;
+  }
+
+  function normalizeWater(raw) {
+    var n = parseInt(raw, 10);
+    return WATER_OPTIONS.indexOf(n) >= 0 ? n : 60;
+  }
   var TICK_MS = 1000;
+  var PICKER_ROW = 34;
 
   var state = {
     cfg: copy(DEFAULT_CFG),
@@ -28,8 +66,12 @@
     lastDockKey: '',
     lastDockPhase: '',
     lastProgressBucket: -1,
-    notifiedOffDate: ''
+    notifiedOffDate: '',
+    autoSkipDate: '',
+    punch: { date: '', inAt: 0, outAt: 0 }
   };
+  var picker = { inputId: null, h: 0, m: 0 };
+  var pickerDrag = { active: false, el: null, pointerId: null, startY: 0, startTop: 0, moved: false, blockClick: false, cleanup: null };
 
   function copy(obj) {
     return JSON.parse(JSON.stringify(obj));
@@ -181,6 +223,7 @@
       startTs: todayTsAt(r.startMin),
       endTs: todayTsAt(r.endMin),
       li: li,
+      effTotal: Math.max(1, (r.endMin - r.startMin) - (li ? li.dur : 0)),
       lunchStartTs: li ? todayTsAt(li.start) : 0,
       lunchEndTs: li ? todayTsAt(li.end) : 0,
       zh: isZh(),
@@ -199,6 +242,20 @@
       badge: ctx.zh ? '收工啦' : 'Done',
       accent: 'lime',
       tooltip: ctx.zh ? '今天 ' + ctx.startText + ' - ' + ctx.endText + ' 已走完 · 点击查看今日活跃' : 'Shift ' + ctx.startText + ' - ' + ctx.endText + ' complete'
+    };
+    if (ctx.supportsProgress) p.progress = 1;
+    return p;
+  }
+
+  function makeOvertimePayload(ctx, nowMs) {
+    var otMin = Math.max(0, Math.floor((nowMs - ctx.endTs) / 60000));
+    var p = {
+      value: ctx.zh ? '加班中' : 'Overtime',
+      badge: ctx.zh ? '辛苦啦' : 'OT',
+      accent: 'amber',
+      tooltip: ctx.zh
+        ? '已加班 ' + fmtLeft(otMin) + ' · 今天累计工作 ' + fmtClock(ctx.effTotal + otMin) + ' · 点击查看今日活跃'
+        : 'Overtime ' + fmtLeft(otMin) + ' · total ' + fmtClock(ctx.effTotal + otMin)
     };
     if (ctx.supportsProgress) p.progress = 1;
     return p;
@@ -256,7 +313,7 @@
       } else {
         var offBubble = buildOffBubble(ctx.startText, ctx.endText);
         if (offBubble) p.onFinishBubble = offBubble;
-        p.onFinishNext = makeOffPayload(ctx);
+        p.onFinishNext = state.cfg.overtime !== false ? makeOvertimePayload(ctx, ctx.endTs) : makeOffPayload(ctx);
       }
     }
     return p;
@@ -288,8 +345,13 @@
       phase = 'before';
       payload = makeBeforePayload(ctx, nowMs);
     } else if (nowMs >= ctx.endTs) {
-      phase = 'off';
-      payload = makeOffPayload(ctx);
+      if (state.cfg.overtime !== false) {
+        phase = 'overtime';
+        payload = makeOvertimePayload(ctx, nowMs);
+      } else {
+        phase = 'off';
+        payload = makeOffPayload(ctx);
+      }
     } else if (ctx.li && nowMs < ctx.lunchStartTs) {
       phase = 'morning';
       payload = makeWorkPayload(ctx, nowMs, true);
@@ -313,7 +375,7 @@
     var progress = cur.ctx.supportsProgress ? payload.progress || 0 : 0;
     var progBucket = Math.floor(progress * 20);
 
-    if (phase === 'off' && (state.lastDockPhase === 'afternoon' || state.lastDockPhase === 'working') && state.cfg.remind && state.notifiedOffDate !== todayIso()) {
+    if ((phase === 'off' || phase === 'overtime') && (state.lastDockPhase === 'afternoon' || state.lastDockPhase === 'working') && state.cfg.remind && state.notifiedOffDate !== todayIso()) {
       state.notifiedOffDate = todayIso();
       if (k.bubble && typeof k.bubble.show === 'function') {
         var b = buildOffBubble(cur.ctx.startText, cur.ctx.endText);
@@ -330,7 +392,7 @@
       !force &&
       cur.ctx.supportsCountdown &&
       phase === state.lastDockPhase &&
-      (phase === 'off' || phase === 'lunch' || !cur.ctx.supportsProgress || progBucket === state.lastProgressBucket)
+      (phase === 'off' || phase === 'overtime' || phase === 'lunch' || !cur.ctx.supportsProgress || progBucket === state.lastProgressBucket)
     ) {
       return;
     }
@@ -363,7 +425,7 @@
     }
     var now = Date.now();
     var cur = buildCurrentDock(now);
-    if (cur.phase === 'off') return;
+    if (cur.phase === 'off' || cur.phase === 'overtime') return;
     try {
       k.dock.set(cur.payload);
     } catch (e) {}
@@ -380,6 +442,244 @@
     }, 1800);
   }
 
+  /* ---------- 双列滚轮时间选择器 ---------- */
+  function pad2(n) {
+    return n < 10 ? '0' + n : '' + n;
+  }
+
+  function syncTimeButtons() {
+    var btns = document.querySelectorAll('.time-btn');
+    for (var i = 0; i < btns.length; i++) {
+      var input = $(btns[i].getAttribute('data-time-for'));
+      if (!input) continue;
+      btns[i].textContent = input.value;
+      btns[i].disabled = !!input.disabled;
+      var title = btns[i].getAttribute('data-time-title') || '';
+      btns[i].setAttribute('aria-label', '选择' + title + ' ' + input.value);
+    }
+  }
+
+  function buildPickerColumns() {
+    var hEl = $('picker-hours');
+    var mEl = $('picker-minutes');
+    if (!hEl || !mEl || hEl.children.length || mEl.children.length) return;
+    var i;
+    var html = '';
+    for (i = 0; i < 24; i++) {
+      html += '<button type="button" class="picker-item" role="option" data-val="' + i + '">' + pad2(i) + '</button>';
+    }
+    hEl.innerHTML = html;
+    html = '';
+    for (i = 0; i < 60; i++) {
+      html += '<button type="button" class="picker-item" role="option" data-val="' + i + '">' + pad2(i) + '</button>';
+    }
+    mEl.innerHTML = html;
+  }
+
+  function pickerIndex(el) {
+    if (!el || !el.children.length) return 0;
+    var idx = Math.round(el.scrollTop / PICKER_ROW);
+    return Math.max(0, Math.min(el.children.length - 1, idx));
+  }
+
+  function markPickerActive(el) {
+    if (!el) return;
+    var idx = pickerIndex(el);
+    var items = el.children;
+    for (var i = 0; i < items.length; i++) {
+      var on = i === idx;
+      if (on) items[i].classList.add('is-active');
+      else items[i].classList.remove('is-active');
+      items[i].setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    if (el.id === 'picker-hours') picker.h = idx;
+    else picker.m = idx;
+  }
+
+  function updatePickerColumn(el, idx) {
+    if (!el || !el.children.length) return;
+    var maxIdx = el.children.length - 1;
+    idx = Math.max(0, Math.min(maxIdx, idx));
+    el.scrollTop = idx * PICKER_ROW;
+    markPickerActive(el);
+  }
+
+  function openTimePicker(inputId, title) {
+    var input = $(inputId);
+    var backdrop = $('time-picker');
+    var hEl = $('picker-hours');
+    var mEl = $('picker-minutes');
+    if (!input || !backdrop || !hEl || !mEl) return;
+    var mins = toMin(input.value);
+    var h = mins === null ? 0 : Math.floor(mins / 60);
+    var m = mins === null ? 0 : mins % 60;
+    picker.inputId = inputId;
+    picker.h = h;
+    picker.m = m;
+    var titleEl = $('picker-title');
+    if (titleEl) titleEl.textContent = title || '选择时间';
+    backdrop.hidden = false;
+    void backdrop.offsetHeight;
+    updatePickerColumn(hEl, h);
+    updatePickerColumn(mEl, m);
+    var ok = $('picker-ok');
+    if (ok) ok.focus();
+  }
+
+  function closeTimePicker() {
+    if (typeof pickerDrag.cleanup === 'function') {
+      var fn = pickerDrag.cleanup;
+      pickerDrag.cleanup = null;
+      fn();
+    }
+    var lastEl = pickerDrag.lastEl;
+    if (lastEl) lastEl.classList.remove('is-dragging');
+    if (lastEl && pickerDrag.pointerId !== null) {
+      try {
+        lastEl.releasePointerCapture(pickerDrag.pointerId);
+      } catch (e) {}
+    }
+    pickerDrag.active = false;
+    pickerDrag.el = null;
+    pickerDrag.pointerId = null;
+    pickerDrag.moved = false;
+    var backdrop = $('time-picker');
+    if (backdrop) backdrop.hidden = true;
+    picker.inputId = null;
+  }
+
+  function confirmTimePicker() {
+    if (!picker.inputId) return;
+    var input = $(picker.inputId);
+    var hEl = $('picker-hours');
+    var mEl = $('picker-minutes');
+    var h = hEl ? pickerIndex(hEl) : picker.h;
+    var m = mEl ? pickerIndex(mEl) : picker.m;
+    closeTimePicker();
+    if (!input) return;
+    input.value = pad2(h) + ':' + pad2(m);
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function bindTimePicker() {
+    buildPickerColumns();
+    var btns = document.querySelectorAll('.time-btn');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener('click', function (ev) {
+        var b = ev.currentTarget;
+        if (b.disabled) return;
+        openTimePicker(b.getAttribute('data-time-for'), b.getAttribute('data-time-title'));
+      });
+    }
+    var cols = [$('picker-hours'), $('picker-minutes')];
+    for (var c = 0; c < cols.length; c++) {
+      (function (el) {
+        if (!el) return;
+        el.addEventListener('scroll', function () {
+          markPickerActive(el);
+        });
+        el.addEventListener('click', function (ev) {
+          if (pickerDrag.blockClick && ev.isTrusted) {
+            pickerDrag.blockClick = false;
+            return;
+          }
+          pickerDrag.blockClick = false;
+          var item = ev.target && ev.target.closest ? ev.target.closest('.picker-item') : null;
+          if (!item || item.parentNode !== el) return;
+          var idx = -1;
+          for (var k = 0; k < el.children.length; k++) {
+            if (el.children[k] === item) {
+              idx = k;
+              break;
+            }
+          }
+          if (idx >= 0) updatePickerColumn(el, idx);
+        });
+
+        /* 鼠标/触控笔按住上下拖动滚轮；触屏保留原生滑动 */
+        function endDrag(ev) {
+          if (!pickerDrag.active || pickerDrag.el !== el) return;
+          if (ev && ev.pointerId !== undefined && pickerDrag.pointerId !== null && ev.pointerId !== pickerDrag.pointerId) return;
+          var moved = pickerDrag.moved;
+          var pid = pickerDrag.pointerId;
+          pickerDrag.active = false;
+          pickerDrag.el = null;
+          pickerDrag.pointerId = null;
+          pickerDrag.moved = false;
+          if (typeof pickerDrag.cleanup === 'function') {
+            var fn = pickerDrag.cleanup;
+            pickerDrag.cleanup = null;
+            fn();
+          }
+          el.classList.remove('is-dragging');
+          try {
+            if (pid !== null) el.releasePointerCapture(pid);
+          } catch (e) {}
+          if (moved) {
+            pickerDrag.blockClick = true;
+            updatePickerColumn(el, pickerIndex(el));
+          }
+        }
+        el.addEventListener('pointerdown', function (ev) {
+          if (ev.pointerType === 'touch') return;
+          if (ev.button !== undefined && ev.button !== 0) return;
+          if (pickerDrag.active) return;
+          pickerDrag.active = true;
+          pickerDrag.el = el;
+          pickerDrag.lastEl = el;
+          pickerDrag.pointerId = ev.pointerId;
+          pickerDrag.startY = ev.clientY;
+          pickerDrag.startTop = el.scrollTop;
+          pickerDrag.moved = false;
+          pickerDrag.blockClick = false;
+          function onMove(e) {
+            if (!pickerDrag.active || pickerDrag.el !== el || e.pointerId !== pickerDrag.pointerId) return;
+            var dy = e.clientY - pickerDrag.startY;
+            if (!pickerDrag.moved && Math.abs(dy) < 4) return;
+            if (!pickerDrag.moved) {
+              pickerDrag.moved = true;
+              el.classList.add('is-dragging');
+              try {
+                el.setPointerCapture(e.pointerId);
+              } catch (err) {}
+            }
+            if (e.cancelable) e.preventDefault();
+            el.scrollTop = pickerDrag.startTop - dy;
+          }
+          function onUp(e) {
+            if (e.pointerId !== undefined && pickerDrag.pointerId !== null && e.pointerId !== pickerDrag.pointerId) return;
+            endDrag(e);
+          }
+          function cleanup() {
+            window.removeEventListener('pointermove', onMove, true);
+            window.removeEventListener('pointerup', onUp, true);
+            window.removeEventListener('pointercancel', onUp, true);
+          }
+          pickerDrag.cleanup = cleanup;
+          window.addEventListener('pointermove', onMove, true);
+          window.addEventListener('pointerup', onUp, true);
+          window.addEventListener('pointercancel', onUp, true);
+        });
+        el.addEventListener('lostpointercapture', function () {
+          if (pickerDrag.el === el) endDrag();
+        });
+      })(cols[c]);
+    }
+    var backdrop = $('time-picker');
+    if (backdrop) {
+      backdrop.addEventListener('click', function (ev) {
+        if (ev.target === backdrop) closeTimePicker();
+      });
+    }
+    var cancel = $('picker-cancel');
+    if (cancel) cancel.addEventListener('click', closeTimePicker);
+    var ok = $('picker-ok');
+    if (ok) ok.addEventListener('click', confirmTimePicker);
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && backdrop && !backdrop.hidden) closeTimePicker();
+    });
+  }
+
   /* ---------- 提醒配置同步：交给客户端内核的工作日提醒 ---------- */
   function syncWorkdayConfig() {
     var k = api();
@@ -392,6 +692,171 @@
         autoOpen: !!state.cfg.autoOpen
       })
       .catch(function () {});
+  }
+
+  /* ---------- 下班预告：写进宿主后台每日提醒，面板关着也能提醒 ---------- */
+  function syncPreRemind() {
+    var k = api();
+    if (!k || !k.reminder || typeof k.reminder.set !== 'function') return;
+    var r = readRange();
+    var lead = normalizeLead(state.cfg.preLead);
+    var preMin = r.endMin - lead;
+    var on = !!state.cfg.preRemind && preMin > 0;
+    var rule = {
+      id: PRE_REMIND_ID,
+      kind: 'daily',
+      enabled: on,
+      time: preMin > 0 ? toHHMM(preMin) : '00:00',
+      weekdays: [1, 2, 3, 4, 5],
+      title: '快下班啦',
+      sub: '还有 ' + lead + ' 分钟收工，收拾一下准备走～',
+      icon: '⏳',
+      accent: 'amber',
+      actionLabel: '看倒计时',
+      ttlMs: 25000
+    };
+    try {
+      var res = k.reminder.set(rule);
+      if (res && typeof res.catch === 'function') res.catch(function () {});
+    } catch (e) {}
+  }
+
+  function syncRoutineReminders() {
+    var k = api();
+    if (!k || !k.reminder || typeof k.reminder.set !== 'function') return;
+    var r = readRange();
+    var qStart = toHHMM(r.endMin);
+    var qEnd = toHHMM(r.startMin);
+    var sed = normalizeSed(state.cfg.sedEvery);
+    var water = normalizeWater(state.cfg.waterEvery);
+    var rules = [
+      {
+        id: SED_REMIND_ID,
+        kind: 'interval',
+        enabled: !!state.cfg.sedRemind,
+        intervalMinutes: sed,
+        quietStart: qStart,
+        quietEnd: qEnd,
+        title: '起来动一动',
+        sub: '已经坐了 ' + sed + ' 分钟，站起来走两步、看看远处吧～',
+        icon: '🧘',
+        accent: 'violet',
+        actionLabel: '已起身',
+        ttlMs: 25000,
+        reaction: 'stretch',
+        sfx: 'notice'
+      },
+      {
+        id: WATER_REMIND_ID,
+        kind: 'interval',
+        enabled: !!state.cfg.waterRemind,
+        intervalMinutes: water,
+        quietStart: qStart,
+        quietEnd: qEnd,
+        title: '该喝水啦',
+        sub: '已经 ' + water + ' 分钟没喝水了，去接杯水吧～',
+        icon: '💧',
+        accent: 'sky',
+        actionLabel: '喝口水',
+        ttlMs: 25000,
+        reaction: 'curious',
+        sfx: 'notice'
+      }
+    ];
+    for (var i = 0; i < rules.length; i++) {
+      try {
+        var res = k.reminder.set(rules[i]);
+        if (res && typeof res.catch === 'function') res.catch(function () {});
+      } catch (e) {}
+    }
+  }
+
+  function syncAllReminders() {
+    syncPreRemind();
+    syncRoutineReminders();
+  }
+
+  function savePunch() {
+    var k = api();
+    if (!k || !k.storage) return;
+    k.storage.set(PUNCH_KEY, state.punch).catch(function () {});
+  }
+
+  function punchEffectiveMinutes(inMs, outMs) {
+    if (!inMs || !outMs || outMs <= inMs) return 0;
+    var total = (outMs - inMs) / 60000;
+    var inMin = minutesAt(inMs);
+    var outMin = minutesAt(outMs);
+    var li = getLunch(readRange().startMin, readRange().endMin);
+    if (li && outMin >= inMin) {
+      var overlap = Math.max(0, Math.min(outMin, li.end) - Math.max(inMin, li.start));
+      total -= overlap;
+    }
+    return Math.max(0, Math.round(total));
+  }
+
+  function fmtPunchClock(ts) {
+    var d = new Date(ts);
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  /* 小猫出现（技能面板打开）或新一天首次看到面板时，自动打上班卡；当天只打一次 */
+  function autoPunchIfNeeded() {
+    if (state.cfg.autoPunch === false) return false;
+    var today = todayIso();
+    if (state.autoSkipDate === today) return false;
+    if (state.punch.date && state.punch.date !== today) {
+      state.punch = { date: '', inAt: 0, outAt: 0 };
+    }
+    if (state.punch.inAt && state.punch.date === today) return false;
+    state.punch = { date: today, inAt: Date.now(), outAt: 0 };
+    savePunch();
+    renderPunch();
+    return true;
+  }
+
+  function tickAutoPunch() {
+    if (state.cfg.autoPunch === false) return;
+    if (state.punch.inAt && state.punch.date === todayIso()) return;
+    /* 面板整夜开着时，等到第二天上班时间才开始自动打卡 */
+    if (nowMinutes() < readRange().startMin) return;
+    if (autoPunchIfNeeded()) showToast('小猫出现，已自动打上班卡：' + fmtPunchClock(state.punch.inAt));
+  }
+
+  function renderPunch() {
+    var statusEl = $('punch-status');
+    var inBtn = $('punch-in');
+    var outBtn = $('punch-out');
+    var resetBtn = $('punch-reset');
+    if (!statusEl || !inBtn || !outBtn) return;
+    if (state.punch.date && state.punch.date !== todayIso()) {
+      state.punch = { date: '', inAt: 0, outAt: 0 };
+    }
+    var inAt = state.punch.inAt || 0;
+    var outAt = state.punch.outAt || 0;
+    if (!inAt) {
+      statusEl.textContent = '今天还没打卡';
+      inBtn.textContent = '上班打卡';
+      inBtn.disabled = false;
+      outBtn.textContent = '下班打卡';
+      outBtn.disabled = true;
+    } else if (!outAt) {
+      var liveEff = punchEffectiveMinutes(inAt, Date.now());
+      statusEl.textContent = '上班 ' + fmtPunchClock(inAt) + ' · 在岗中 · 已工作 ' + fmtClock(liveEff);
+      inBtn.textContent = '已打上班卡 ' + fmtPunchClock(inAt);
+      inBtn.disabled = true;
+      outBtn.textContent = '下班打卡';
+      outBtn.disabled = false;
+    } else {
+      var eff = punchEffectiveMinutes(inAt, outAt);
+      statusEl.textContent = '上班 ' + fmtPunchClock(inAt) + ' · 下班 ' + fmtPunchClock(outAt) + ' · 已工作 ' + fmtClock(eff);
+      inBtn.textContent = '已打上班卡 ' + fmtPunchClock(inAt);
+      inBtn.disabled = true;
+      outBtn.textContent = '已打下班卡 ' + fmtPunchClock(outAt);
+      outBtn.disabled = true;
+    }
+    if (resetBtn) resetBtn.hidden = !inAt;
+    statusEl.title = '打卡工时已扣除午休时段';
   }
 
   function saveCfg() {
@@ -452,11 +917,24 @@
     }
 
     if (now >= endMin) {
+      var ot = now - endMin;
+      if (state.cfg.overtime !== false) {
+        document.body.setAttribute('data-state', 'overtime');
+        label.textContent = '已加班';
+        pill.textContent = '加班中';
+        timeEl.textContent = fmtLeft(ot);
+        subEl.textContent = '已到下班时间，辛苦了 · 今天累计工作 ' + fmtClock(m.total + ot);
+        fill.style.width = '100%';
+        pctEl.textContent = '100%';
+        noteEl.textContent = '已加班 ' + fmtLeft(ot) + ' · 计入今日总时长' + (li ? '（已扣午休 ' + fmtClock(li.dur) + '）' : '');
+        if (workedEl) workedEl.textContent = fmtClock(m.total + ot);
+        return;
+      }
       document.body.setAttribute('data-state', 'off');
       label.textContent = '今天已下班';
       pill.textContent = '收工啦';
-      timeEl.textContent = '+' + fmtLeft(now - endMin);
-      subEl.textContent = '已经多待了 ' + fmtLeft(now - endMin) + '，早点回家吧';
+      timeEl.textContent = '+' + fmtLeft(ot);
+      subEl.textContent = '已经多待了 ' + fmtLeft(ot) + '，早点回家吧';
       fill.style.width = '100%';
       pctEl.textContent = '100%';
       noteEl.textContent = '今天的 ' + toHHMM(startMin) + ' - ' + toHHMM(endMin) + ' 已走完' + (li ? '（含午休 ' + fmtClock(li.dur) + '）' : '');
@@ -490,6 +968,72 @@
     pctEl.textContent = pct + '%';
     noteEl.textContent = '已完成今天的 ' + pct + '%';
     if (workedEl) workedEl.textContent = fmtClock(m.worked);
+  }
+
+  function fmtSpanShort(ms) {
+    if (ms <= 0) return '0 分钟';
+    var totalMin = Math.max(1, Math.ceil(ms / 60000));
+    var days = Math.floor(totalMin / 1440);
+    var hours = Math.floor((totalMin % 1440) / 60);
+    var mins = totalMin % 60;
+    if (days > 0) return days + '天 ' + hours + '小时';
+    if (hours > 0) return hours + '小时 ' + (mins < 10 ? '0' + mins : mins) + '分';
+    return mins + ' 分钟';
+  }
+
+  /* ---------- 节奏指标条：本周进度 / 距周末 / 距发薪日 ---------- */
+  function renderRhythm() {
+    var wv = $('rhythm-week');
+    if (!wv) return;
+    var now = Date.now();
+    var d = new Date(now);
+    var day = d.getDay();
+    var DAY = 86400000;
+
+    var sinceMon = (day + 6) % 7;
+    var weekStart = new Date(d.getFullYear(), d.getMonth(), d.getDate() - sinceMon, 0, 0, 0, 0).getTime();
+    var weekEnd = weekStart + 7 * DAY;
+    var weekPct = Math.max(0, Math.min(100, Math.round(((now - weekStart) / (weekEnd - weekStart)) * 100)));
+    wv.textContent = weekPct + '%';
+    var wsub = $('rhythm-week-sub');
+    if (wsub) wsub.textContent = '今天周' + WEEKDAY_NAMES[day];
+
+    var ev = $('rhythm-weekend');
+    var esub = $('rhythm-weekend-sub');
+    if (ev) {
+      if (day === 0 || day === 6) {
+        ev.textContent = '周末愉快';
+        if (esub) esub.textContent = day === 6 ? '周六 · 好好休息' : '周日 · 明天要上班';
+      } else {
+        var sat = new Date(d.getFullYear(), d.getMonth(), d.getDate() + (6 - day), 0, 0, 0, 0).getTime();
+        ev.textContent = fmtSpanShort(sat - now);
+        if (esub) esub.textContent = '周六起休息';
+      }
+    }
+
+    var payDay = normalizePayday(state.cfg.payday);
+    var y = d.getFullYear();
+    var mo = d.getMonth();
+    var today = new Date(y, mo, d.getDate(), 0, 0, 0, 0).getTime();
+    function paydayAt(year, month) {
+      var last = new Date(year, month + 1, 0).getDate();
+      return new Date(year, month, Math.min(payDay, last), 0, 0, 0, 0);
+    }
+    var target = paydayAt(y, mo);
+    if (target.getTime() < today) {
+      var nm = mo + 1;
+      var ny = y;
+      if (nm > 11) {
+        nm = 0;
+        ny++;
+      }
+      target = paydayAt(ny, nm);
+    }
+    var daysLeft = Math.round((target.getTime() - today) / DAY);
+    var pv = $('rhythm-payday');
+    var psub = $('rhythm-payday-sub');
+    if (pv) pv.textContent = daysLeft <= 0 ? '今天发薪' : daysLeft + ' 天';
+    if (psub) psub.textContent = target.getMonth() + 1 + '月' + target.getDate() + '日';
   }
 
   function renderHours() {
@@ -536,9 +1080,19 @@
     var remind = $('sw-remind');
     var open = $('sw-open');
     var lunch = $('sw-lunch');
+    var pre = $('sw-preremind');
+    var ot = $('sw-overtime');
+    var sed = $('sw-sed');
+    var water = $('sw-water');
+    var autoPunch = $('sw-autopunch');
     if (remind) remind.setAttribute('aria-checked', state.cfg.remind ? 'true' : 'false');
     if (open) open.setAttribute('aria-checked', state.cfg.autoOpen ? 'true' : 'false');
+    if (autoPunch) autoPunch.setAttribute('aria-checked', state.cfg.autoPunch !== false ? 'true' : 'false');
     if (lunch) lunch.setAttribute('aria-checked', state.cfg.lunch ? 'true' : 'false');
+    if (pre) pre.setAttribute('aria-checked', state.cfg.preRemind ? 'true' : 'false');
+    if (ot) ot.setAttribute('aria-checked', state.cfg.overtime !== false ? 'true' : 'false');
+    if (sed) sed.setAttribute('aria-checked', state.cfg.sedRemind !== false ? 'true' : 'false');
+    if (water) water.setAttribute('aria-checked', state.cfg.waterRemind !== false ? 'true' : 'false');
   }
 
   function renderSkin() {
@@ -567,11 +1121,47 @@
       if (state.cfg.lunch) row.classList.remove('is-off');
       else row.classList.add('is-off');
     }
+    var leadSel = $('in-lead');
+    if (leadSel) {
+      var leadVal = String(normalizeLead(state.cfg.preLead));
+      leadSel.value = leadVal;
+      leadSel.disabled = !state.cfg.preRemind;
+    }
+    var preRow = $('pre-row');
+    if (preRow) {
+      if (state.cfg.preRemind) preRow.classList.remove('is-off');
+      else preRow.classList.add('is-off');
+    }
+    var paySel = $('in-payday');
+    if (paySel) paySel.value = String(normalizePayday(state.cfg.payday));
+    var sedSel = $('in-sed');
+    if (sedSel) {
+      sedSel.value = String(normalizeSed(state.cfg.sedEvery));
+      sedSel.disabled = state.cfg.sedRemind === false;
+    }
+    var sedRow = $('sed-row');
+    if (sedRow) {
+      if (state.cfg.sedRemind === false) sedRow.classList.add('is-off');
+      else sedRow.classList.remove('is-off');
+    }
+    var waterSel = $('in-water');
+    if (waterSel) {
+      waterSel.value = String(normalizeWater(state.cfg.waterEvery));
+      waterSel.disabled = state.cfg.waterRemind === false;
+    }
+    var waterRow = $('water-row');
+    if (waterRow) {
+      if (state.cfg.waterRemind === false) waterRow.classList.add('is-off');
+      else waterRow.classList.remove('is-off');
+    }
+    syncTimeButtons();
   }
 
   function renderAll() {
     renderSkin();
     renderCountdown();
+    renderRhythm();
+    renderPunch();
     renderTiles();
     renderHours();
     renderSwitches();
@@ -582,6 +1172,7 @@
   function applyAndPersist() {
     saveCfg();
     syncWorkdayConfig();
+    syncAllReminders();
     renderAll();
     syncDock(true);
   }
@@ -597,7 +1188,10 @@
       if (e) e.value = state.cfg.end;
       if (ls) ls.value = state.cfg.lunchStart;
       if (le) le.value = state.cfg.lunchEnd;
+      syncTimeButtons();
     }
+
+    bindTimePicker();
 
     function lunchFits(startMin, endMin) {
       var lstart = toMin(state.cfg.lunchStart);
@@ -715,6 +1309,168 @@
       });
     }
 
+    var preSw = $('sw-preremind');
+    if (preSw) {
+      preSw.addEventListener('click', function () {
+        if (!state.cfg.preRemind) {
+          var r0 = readRange();
+          if (r0.endMin - normalizeLead(state.cfg.preLead) <= 0) {
+            showToast('下班时间太早，预告时间无效，先把下班时间调晚一点');
+            return;
+          }
+        }
+        state.cfg.preRemind = !state.cfg.preRemind;
+        applyAndPersist();
+        showToast(
+          state.cfg.preRemind
+            ? '已开启下班前 ' + normalizeLead(state.cfg.preLead) + ' 分钟预告'
+            : '已关闭下班前预告'
+        );
+      });
+    }
+
+    var leadSel = $('in-lead');
+    if (leadSel) {
+      leadSel.addEventListener('change', function () {
+        var lead = normalizeLead(leadSel.value);
+        var r1 = readRange();
+        if (state.cfg.preRemind && r1.endMin - lead <= 0) {
+          showToast('当前下班时间太早，放不下 ' + lead + ' 分钟预告');
+          leadSel.value = String(normalizeLead(state.cfg.preLead));
+          return;
+        }
+        state.cfg.preLead = lead;
+        applyAndPersist();
+        showToast('已设置：下班前 ' + lead + ' 分钟预告');
+      });
+    }
+
+    var otSw = $('sw-overtime');
+    if (otSw) {
+      otSw.addEventListener('click', function () {
+        state.cfg.overtime = state.cfg.overtime === false;
+        applyAndPersist();
+        showToast(state.cfg.overtime ? '已开启加班模式：到点后继续计加班' : '已关闭加班模式');
+      });
+    }
+
+    var paySel = $('in-payday');
+    if (paySel) {
+      if (!paySel.options.length) {
+        for (var d = 1; d <= 31; d++) {
+          var opt = document.createElement('option');
+          opt.value = String(d);
+          opt.textContent = d + ' 日';
+          paySel.appendChild(opt);
+        }
+      }
+      paySel.value = String(normalizePayday(state.cfg.payday));
+      paySel.addEventListener('change', function () {
+        state.cfg.payday = normalizePayday(paySel.value);
+        paySel.value = String(state.cfg.payday);
+        saveCfg();
+        renderRhythm();
+        showToast('发薪日已设为每月 ' + state.cfg.payday + ' 日');
+      });
+    }
+
+    var sedSw = $('sw-sed');
+    if (sedSw) {
+      sedSw.addEventListener('click', function () {
+        state.cfg.sedRemind = state.cfg.sedRemind === false;
+        applyAndPersist();
+        showToast(
+          state.cfg.sedRemind
+            ? '已开启久坐提醒：每 ' + normalizeSed(state.cfg.sedEvery) + ' 分钟'
+            : '已关闭久坐提醒'
+        );
+      });
+    }
+
+    var sedSel = $('in-sed');
+    if (sedSel) {
+      sedSel.addEventListener('change', function () {
+        var n = normalizeSed(sedSel.value);
+        state.cfg.sedEvery = n;
+        applyAndPersist();
+        showToast('久坐提醒间隔已设为 ' + n + ' 分钟');
+      });
+    }
+
+    var waterSw = $('sw-water');
+    if (waterSw) {
+      waterSw.addEventListener('click', function () {
+        state.cfg.waterRemind = state.cfg.waterRemind === false;
+        applyAndPersist();
+        showToast(
+          state.cfg.waterRemind
+            ? '已开启喝水提醒：每 ' + normalizeWater(state.cfg.waterEvery) + ' 分钟'
+            : '已关闭喝水提醒'
+        );
+      });
+    }
+
+    var waterSel = $('in-water');
+    if (waterSel) {
+      waterSel.addEventListener('change', function () {
+        var n = normalizeWater(waterSel.value);
+        state.cfg.waterEvery = n;
+        applyAndPersist();
+        showToast('喝水提醒间隔已设为 ' + n + ' 分钟');
+      });
+    }
+
+    var punchIn = $('punch-in');
+    if (punchIn) {
+      punchIn.addEventListener('click', function () {
+        if (state.punch.inAt && state.punch.date === todayIso()) return;
+        state.punch = { date: todayIso(), inAt: Date.now(), outAt: 0 };
+        savePunch();
+        renderPunch();
+        showToast('上班打卡成功：' + fmtPunchClock(state.punch.inAt));
+      });
+    }
+
+    var punchOut = $('punch-out');
+    if (punchOut) {
+      punchOut.addEventListener('click', function () {
+        if (!state.punch.inAt || state.punch.date !== todayIso() || state.punch.outAt) return;
+        var outTs = Math.max(Date.now(), state.punch.inAt);
+        state.punch.outAt = outTs;
+        savePunch();
+        renderPunch();
+        showToast(
+          '下班打卡成功：' + fmtPunchClock(outTs) + ' · 今日已工作 ' + fmtClock(punchEffectiveMinutes(state.punch.inAt, outTs))
+        );
+      });
+    }
+
+    var punchReset = $('punch-reset');
+    if (punchReset) {
+      punchReset.addEventListener('click', function () {
+        state.punch = { date: '', inAt: 0, outAt: 0 };
+        state.autoSkipDate = todayIso();
+        savePunch();
+        renderPunch();
+        showToast('已重置今日打卡');
+      });
+    }
+
+    var autoSw = $('sw-autopunch');
+    if (autoSw) {
+      autoSw.addEventListener('click', function () {
+        state.cfg.autoPunch = state.cfg.autoPunch === false;
+        if (state.cfg.autoPunch) state.autoSkipDate = '';
+        saveCfg();
+        renderSwitches();
+        if (state.cfg.autoPunch && autoPunchIfNeeded()) {
+          showToast('已开启自动打上班卡：' + fmtPunchClock(state.punch.inAt));
+          return;
+        }
+        showToast(state.cfg.autoPunch ? '已开启：小猫出现自动打上班卡' : '已关闭自动上班打卡，改为手工打卡');
+      });
+    }
+
     var chips = document.querySelectorAll('.chip');
     for (var i = 0; i < chips.length; i++) {
       chips[i].addEventListener('click', function (ev) {
@@ -768,6 +1524,7 @@
 
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) {
+        if (autoPunchIfNeeded()) showToast('小猫出现，已自动打上班卡：' + fmtPunchClock(state.punch.inAt));
         renderAll();
         refreshToday();
       }
@@ -817,6 +1574,9 @@
     if (state.timer) window.clearInterval(state.timer);
     state.timer = window.setInterval(function () {
       renderCountdown();
+      renderRhythm();
+      renderPunch();
+      tickAutoPunch();
       syncDock(false);
     }, TICK_MS);
   }
@@ -846,10 +1606,19 @@
             end: typeof saved.end === 'string' ? saved.end : DEFAULT_CFG.end,
             remind: saved.remind !== false,
             autoOpen: saved.autoOpen === true,
+            autoPunch: saved.autoPunch !== false,
             lunch: saved.lunch !== false,
             lunchStart: lsMin !== null ? toHHMM(lsMin) : DEFAULT_CFG.lunchStart,
             lunchEnd: leMin !== null ? toHHMM(leMin) : DEFAULT_CFG.lunchEnd,
-            skin: normalizeSkin(saved.skin)
+            skin: normalizeSkin(saved.skin),
+            preRemind: saved.preRemind !== false,
+            preLead: normalizeLead(saved.preLead),
+            overtime: saved.overtime !== false,
+            payday: normalizePayday(saved.payday),
+            sedRemind: saved.sedRemind !== false,
+            sedEvery: normalizeSed(saved.sedEvery),
+            waterRemind: saved.waterRemind !== false,
+            waterEvery: normalizeWater(saved.waterEvery)
           };
           var rs = toMin(state.cfg.start);
           var re = toMin(state.cfg.end);
@@ -864,10 +1633,36 @@
       }
     }
 
+    if (k && k.storage && typeof k.storage.get === 'function') {
+      try {
+        var savedPunch = await k.storage.get(PUNCH_KEY);
+        if (
+          savedPunch &&
+          typeof savedPunch === 'object' &&
+          savedPunch.date === todayIso() &&
+          typeof savedPunch.inAt === 'number' &&
+          savedPunch.inAt > 0
+        ) {
+          state.punch = {
+            date: savedPunch.date,
+            inAt: savedPunch.inAt,
+            outAt: typeof savedPunch.outAt === 'number' && savedPunch.outAt >= savedPunch.inAt ? savedPunch.outAt : 0
+          };
+        }
+      } catch (err) {
+        /* 读不到打卡记录就按未打卡 */
+      }
+    }
+
+    var autoPunched = autoPunchIfNeeded();
     renderAll();
+    if (autoPunched) {
+      showToast('小猫出现，已自动打上班卡：' + fmtPunchClock(state.punch.inAt));
+    }
     syncDock(true);
     startTimer();
     syncWorkdayConfig();
+    syncAllReminders();
     refreshToday();
     listenEvents();
     window.addEventListener('beforeunload', handleWindowUnload);

@@ -3761,7 +3761,7 @@
       "schemaVersion": 1,
       "id": "work-countdown",
       "code": "KCS-WORK-COUNTDOWN",
-      "version": "1.3.0",
+      "version": "1.2.1",
       "apiVersion": 1,
       "minClientVersion": "5.2.3",
       "author": "老吴 (Hxc0815)",
@@ -3797,27 +3797,27 @@
         "ja-JP": "退勤カウントダウン"
       },
       "tagline": {
-        "zh-CN": "距离下班还有多久，一眼看清，到点小猫提醒你",
-        "zh-TW": "距離下班還有多久，一眼看清，到點小貓提醒你",
-        "en-US": "See exactly how long until you clock out, and let the cat remind you",
-        "ja-JP": "退勤までの残り時間がひと目で分かり、時間になると猫が知らせます"
+        "zh-CN": "距离下班还有多久，一眼看清；午休、皮肤、打卡与久坐喝水提醒都在这",
+        "zh-TW": "距離下班還有多久，一眼看清；午休、皮膚、打卡與久坐喝水提醒都在這",
+        "en-US": "See how long until clock-out at a glance, with lunch, skins, punch clock and break reminders",
+        "ja-JP": "退勤までの残り時間がひと目で分かる。昼休み・スキン・打刻・休憩リマインダーも搭載"
       },
       "description": {
-        "zh-CN": "一个只做一件事的倒计时面板：把上班时间和下班时间填进去，它会实时倒数距离下班还有多久，并用一条进度条显示今天已经走完了百分之多少。v1.1.0 全面适配 KuroCat v5.2.5 底部 Skill Dock：关掉窗口后小猫旁照常由客户端原生秒级倒数并展示工作日发光进度条，到点自动弹头顶「到点下班啦」气泡并切换为绿标「已下班」（同时支持待上班 → 工作中自动衔接）。面板底部还有今日按键与鼠标的活跃量、每小时活跃柱状图，数据全部来自 KuroCat 内核脱敏后的每小时数字聚合，只统计次数、不记录任何按下的内容。上下班时间与提醒偏好只写进本技能自己的隔离存储，纯离线运行、不联网。v1.2.0 新增「中午休息时间」：默认 12:00 - 13:00，可在设置里自由开关和修改起止时间。午休期间不计入已工作时长，进度条停在午休开始处并标出午休区间，面板切换为「午休中」倒数到午休结束；猫旁 Skill Dock 也会自动按 待上班 → 上午 → 午休中 → 下午 → 已下班 的顺序衔接倒数。v1.3.0 新增皮肤选项：默认「暗夜亮绿」，可一键切换「浅米色」（奶油米白 + 焦糖棕）和「水漾蓝」（通透浅蓝 + 清澈水蓝），皮肤选择同样保存在技能隔离存储里。",
-        "zh-TW": "只做一件事的倒數面板：填入上班與下班時間，它會即時倒數距離下班還有多久，並用進度條顯示今天已走完多少。v1.1.0 全面適配 KuroCat v5.2.5 底部 Skill Dock：關窗後小貓旁照常原生秒級倒數與進度條，到點自動彈下班氣泡並切換已下班綠標。面板下方顯示今日按鍵與滑鼠活躍量、每小時活躍柱狀圖，純離線、不連網。v1.2.0 新增「中午休息時間」（預設 12:00 - 13:00，可開關與修改）：午休不計入已工作時長，進度條停在午休開始處並標出午休區間，面板切換為「午休中」倒數至午休結束。v1.3.0 新增皮膚選項：預設「暗夜亮綠」，可一鍵切換「淺米色」（奶油米白 + 焦糖棕）與「水漾藍」（通透淺藍 + 清澈水藍）。",
-        "en-US": "A countdown panel that does one job: set your start and end time and it ticks down to clock-out with a workday progress bar. Version 1.1.0 integrates KuroCat v5.2.5 Skill Dock: close the window anytime and your cat's dock keeps counting down natively every second with a glowing workday progress bar, pops a clock-out celebration bubble at zero, and automatically switches to an Off-Work badge (even auto-chaining from before-work into work hours). Below you get today's desensitised keystroke/click counts and hourly chart—100% offline. New in v1.2.0: a configurable lunch break (default 12:00 - 13:00, can be toggled and edited). Lunch time never counts as worked time: the progress bar pauses at lunch start with the break marked on the track, the panel switches to an On-break countdown to lunch end, and the Skill Dock chains before-work → morning → lunch → afternoon → off-work automatically. New in v1.3.0: theme skins — the default Dark Lime plus Cream (warm beige and caramel) and Aqua (fresh light blue and clear cyan), switchable in one click and remembered in sandboxed storage.",
-        "ja-JP": "やることは一つ、退勤までのカウントダウン。始業時刻と終業時刻を入れると残り時間をリアルタイムで表示し、勤務時間の進捗バーも表示します。終業時刻になると猫がリマインドし、パネルを自動で開くこともできます。下部には今日のキー入力・クリック回数と時間帯別のアクティブ推移を表示しますが、これは KuroCat カーネルが匿名化した毎時の数値集計のみで、入力内容は一切記録しません。設定は本スキルの隔離ストレージにのみ保存され、完全オフラインで動作します。v1.2.0 で昼休み時間（既定 12:00 - 13:00、オン/オフと時刻変更が可能）を追加しました。昼休みは勤務時間に含まれず、進捗バーは昼休み開始位置で停止し、パネルは「昼休み中」表示に切り替わります。v1.3.0 でスキン切り替えを追加：既定の「ダークライム」に加え、「クリームベージュ」と「アクアブルー」をワンクリックで切り替え可能です。"
+        "zh-CN": "一个把上下班时间变成实时下班倒计时的面板，带工作日进度条（午休不计入已工作，进度条停在午休开始处并标出午休区间，到点后按加班模式显示已加班时长）。关掉窗口后，小猫旁 Skill Dock 仍由客户端原生秒级倒数并显示进度条，到点弹「到点下班啦」气泡。面板下方显示今日按键/点击次数与每小时活跃柱状图，数据仅来自内核脱敏后的每小时次数聚合，不记录任何按键内容。v1.2.1 包含：可开关并自由设置起止时间的中午休息时间；三种皮肤——暗夜亮绿（默认）、浅米色（奶油米白+焦糖棕）、水漾蓝（只保留 Aqua Splash 水蓝 #85CED1 与明黄 #FFE45C 双色）；节奏指标条（本周已过%、距周末、距发薪日，发薪日可选每月 1–31 日）；下班前 5/10/15/20/30 分钟预告（经宿主后台提醒，关掉面板也能收到）；加班模式；上下班与午休时间改用双列「时 / 分」滚轮选择器（支持按住鼠标上下拖动、滚轮、触控滑动、点选并自动吸附，沿用当前皮肤配色）；「今日打卡」支持手工上下班打卡、自动扣除午休统计实时工时、按天保存与重置，默认在小猫出现（打开面板或新一天首次出现）时自动打上班卡，可在打卡卡片内关闭改为纯手工；久坐提醒（30/45/60/90 分钟）与喝水提醒（30/45/60/90/120 分钟）复用宿主后台 interval 提醒，只在上班到下班时段内生效。所有设置与打卡记录只写入本技能隔离存储，纯离线、不联网。",
+        "zh-TW": "把上下班時間變成即時下班倒數的面板，附工作日進度條（午休不計入已工作，進度條停在午休開始處並標出午休區間，到點後依加班模式顯示已加班時長）。關閉視窗後，小貓旁的 Skill Dock 仍由客戶端原生秒級倒數並顯示進度條，到點彈「到點下班啦」氣泡。面板下方顯示今日按鍵／點擊次數與每小時活躍柱狀圖，資料僅來自內核脫敏後的每小時次數聚合，不記錄任何按鍵內容。v1.2.1 包含：可開關並自由設定起訖時間的中午休息時間；三種皮膚——暗夜亮綠（預設）、淺米色（奶油米白＋焦糖棕）、水漾藍（只保留 Aqua Splash 水藍 #85CED1 與明黃 #FFE45C 雙色）；節奏指標條（本週已過 %、距週末、距發薪日，發薪日可選每月 1–31 日）；下班前 5/10/15/20/30 分鐘預告（經宿主後台提醒，關閉面板也收得到）；加班模式；上下班與午休時間改為雙列「時 / 分」滾輪選擇器（支援滑鼠按住拖曳、滾輪、觸控滑動、點選並自動吸附，沿用目前皮膚配色）；「今日打卡」支援手工上下班打卡、自動扣除午休統計即時工時、按天儲存與重設，預設在小貓出現（開啟面板或新的一天首次出現）時自動打上班卡，可在打卡卡片內關閉改為純手工；久坐提醒（30/45/60/90 分鐘）與喝水提醒（30/45/60/90/120 分鐘）複用宿主後台 interval 提醒，只在上班到下班時段內生效。所有設定與打卡記錄只寫入本技能隔離儲存，純離線、不連網。",
+        "en-US": "A panel that turns your work hours into a live clock-out countdown with a workday progress bar (lunch never counts as worked time: the bar pauses at lunch start and marks the break on the track; after clock-out it shows overtime under Overtime mode). Close the window and the Skill Dock beside your cat keeps ticking natively every second with the progress bar, popping a clock-out bubble at zero. Below are today’s keystroke/click counts and an hourly activity chart, built only from the kernel’s desensitised hourly totals — no key content is ever recorded. v1.2.1 includes: a toggleable lunch break with editable start/end times; three skins — Dark Lime (default), Cream (warm beige + caramel) and Aqua (Aqua Splash blue #85CED1 and yellow #FFE45C only); a rhythm strip with week progress %, days until the weekend and days until payday (payday 1–31 configurable); a heads-up reminder 5/10/15/20/30 minutes before clock-out delivered through the host’s background daily reminder so it works with the panel closed; Overtime mode; two-column wheel time pickers for work and lunch times (mouse drag, wheel, touch scroll, tap, snap-to-row, themed to the active skin); a Punch Clock card with manual clock-in/out, live worked time excluding lunch, per-day storage and reset, plus optional auto clock-in when the cat appears (panel opens or first launch of a new day), switchable off right inside the card; and sedentary (30/45/60/90 min) and water (30/45/60/90/120 min) reminders powered by host background interval reminders, active only during work hours. All settings and punch records stay in this skill’s sandboxed storage; 100% offline, no network.",
+        "ja-JP": "勤務時間をリアルタイムの退勤カウントダウンに変えるパネル。勤務進捗バー付き（昼休みは勤務時間に含まず、バーは昼休み開始位置で停止し区間を表示。退勤後は残業モードで残業時間を表示）。ウィンドウを閉じても、猫の隣の Skill Dock がネイティブに毎秒カウントダウンと進捗バーを表示し、退勤時刻にバブルを表示します。下部には今日のキー入力・クリック回数と時間帯別アクティビティを表示（カーネルが匿名化した毎時の回数のみ参照し、入力内容は記録しません）。v1.2.1 の内容：オン/オフと時刻変更ができる昼休み時間、3 種のスキン（ダークライムが既定、クリームベージュ、アクアは Aqua Splash ブルー #85CED1 とイエロー #FFE45C の 2 色のみ）、リズム指標バー（今週の進捗％・週末まで・給料日まで。給料日は毎月 1〜31 日で設定可能）、退勤前 5/10/15/20/30 分のお知らせ（ホストのバックグラウンド毎日リマインダーでパネルを閉じていても通知）、残業モード、始業・終業・昼休み時刻の 2 列ホイールピッカー（マウスドラッグ・ホイール・タッチスクロール・タップ・自動スナップ対応、現在のスキン配色を維持）、「今日の打刻」カード（手動の出退勤打刻、昼休み控除の実働時間、日別保存とリセット、猫が現れたとき＝パネルを開いた時や新しい日に初めて表示された時の自動出勤打刻をカード内スイッチでオフにして手動のみに変更可能）、座りすぎ（30/45/60/90 分）と水分補給（30/45/60/90/120 分）のリマインダー（ホストのバックグラウンド interval リマインダーを利用し、勤務時間帯のみ通知）。設定と打刻記録は本スキルの隔離ストレージにのみ保存し、完全オフライン・ネットワーク接続なしで動作します。"
       },
       "privacyNote": {
-        "zh-CN": "100% 本地离线：上下班时间、午休时段、提醒开关只写入技能自己的隔离存储；活跃数据只读取内核脱敏后的每小时次数聚合，不接触任何按键字符、密码框或窗口标题；不联网、不读写剪贴板。",
-        "zh-TW": "100% 本機離線：上下班時間與提醒開關只寫入技能自己的隔離儲存；活躍資料只讀取內核脫敏後的每小時次數聚合，不接觸任何按鍵字元、密碼框或視窗標題；不連網。",
-        "en-US": "100% local and offline: work hours, lunch break times and the reminder switch live only in this skill's sandboxed storage. Activity figures come from the kernel's desensitised hourly counts — no key characters, password fields or window titles are ever read. No network access, no clipboard access.",
-        "ja-JP": "100% ローカル・オフライン：勤務時間とリマインダー設定は本スキルの隔離ストレージにのみ保存されます。アクティブ度はカーネルが匿名化した毎時の回数のみを参照し、キー入力内容・パスワード欄・ウィンドウタイトルは一切読み取りません。"
+        "zh-CN": "100% 本地离线：上下班时间、午休时段、提醒开关、发薪日、皮肤、自动打卡开关与今日打卡记录只写入技能自己的隔离存储；活跃数据只读取内核脱敏后的每小时次数聚合，不接触任何按键字符、密码框或窗口标题；不联网、不读写剪贴板。",
+        "zh-TW": "100% 本機離線：上下班時間、午休時段、提醒開關、發薪日、皮膚、自動打卡開關與打卡記錄只寫入本技能自己的隔離儲存；活躍資料只讀取內核脫敏後的每小時次數聚合，不接觸任何按鍵字元、密碼框或視窗標題；不連網、不讀寫剪貼簿。",
+        "en-US": "100% local and offline: work hours, lunch times, reminder switches, payday, skin, auto punch-in setting and punch records live only in this skill’s sandboxed storage. Activity figures come from the kernel’s desensitised hourly counts — no key characters, password fields or window titles are ever read. No network access, no clipboard access.",
+        "ja-JP": "100% ローカル・オフライン：勤務時間、昼休み、リマインダー設定、給料日、スキン、自動打刻設定、打刻記録は本スキルの隔離ストレージにのみ保存されます。アクティブ度はカーネルが匿名化した毎時の回数のみを参照し、キー入力内容・パスワード欄・ウィンドウタイトルは一切読み取りません。ネットワーク接続・クリップボードアクセスもありません。"
       },
       "sourcePath": "skills/work-countdown",
-      "packFile": "packs/work-countdown@1.3.0.kcskill.json",
-      "packSha256": "b7bd12d878fc5c8e222dba107b9380683719ef974d28b10c582ddb997b26eb5e",
-      "packBytes": 58139,
+      "packFile": "packs/work-countdown@1.2.1.kcskill.json",
+      "packSha256": "8614b8d630ff3b013944cadd660e9451c1075899c9bd4fd16744ec66cf9237c3",
+      "packBytes": 105476,
       "iconSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" width=\"64\" height=\"64\">\n  <rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"16\" fill=\"#12160f\"/>\n  <circle cx=\"32\" cy=\"30\" r=\"17\" fill=\"none\" stroke=\"#2c3527\" stroke-width=\"4\"/>\n  <path d=\"M32 13a17 17 0 0 1 14.7 8.5\" fill=\"none\" stroke=\"#c7f24a\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n  <path d=\"M32 21v10l7 4\" fill=\"none\" stroke=\"#f7f4ed\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n  <rect x=\"16\" y=\"51\" width=\"32\" height=\"6\" rx=\"3\" fill=\"#2c3527\"/>\n  <rect x=\"16\" y=\"51\" width=\"22\" height=\"6\" rx=\"3\" fill=\"#c7f24a\"/>\n</svg>"
     }
   ]

@@ -27,6 +27,45 @@
         <div class="bar-note" id="bar-note">已完成今天的 0%</div>
       </section>
 
+      <section class="rhythm" id="rhythm" aria-label="节奏指标">
+        <div class="rhythm-item">
+          <span class="rhythm-k">本周已过</span>
+          <strong class="rhythm-v" id="rhythm-week">--</strong>
+          <span class="rhythm-sub" id="rhythm-week-sub">—</span>
+        </div>
+        <div class="rhythm-item">
+          <span class="rhythm-k">距周末</span>
+          <strong class="rhythm-v" id="rhythm-weekend">--</strong>
+          <span class="rhythm-sub" id="rhythm-weekend-sub">—</span>
+        </div>
+        <div class="rhythm-item">
+          <span class="rhythm-k">距发薪日</span>
+          <strong class="rhythm-v" id="rhythm-payday">--</strong>
+          <span class="rhythm-sub" id="rhythm-payday-sub">—</span>
+        </div>
+      </section>
+
+      <section class="punch-card" aria-label="今日打卡">
+        <div class="punch-head">
+          <span class="punch-title-wrap">
+            <span class="punch-title">今日打卡</span>
+            <span class="punch-status" id="punch-status">今天还没打卡</span>
+          </span>
+          <button class="punch-reset" type="button" id="punch-reset" hidden>重置</button>
+        </div>
+        <div class="punch-actions">
+          <button class="punch-btn punch-in" type="button" id="punch-in">上班打卡</button>
+          <button class="punch-btn punch-out" type="button" id="punch-out" disabled>下班打卡</button>
+        </div>
+        <button class="switch-row punch-auto" id="sw-autopunch" type="button" role="switch" aria-checked="true">
+          <span class="switch-text">
+            <span class="switch-title">小猫出现自动打上班卡</span>
+            <span class="switch-hint">面板打开或新的一天自动打卡，关掉就只手工打</span>
+          </span>
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </button>
+      </section>
+
       <section class="tiles">
         <div class="tile">
           <span class="tile-k">已工作</span>
@@ -66,12 +105,14 @@
         </div>
 
         <div class="row">
-          <label class="row-label" for="in-start">上班时间</label>
-          <input class="time-input" type="time" id="in-start" step="60" value="08:00" />
+          <label class="row-label" for="btn-start">上班时间</label>
+          <button class="time-btn" type="button" id="btn-start" data-time-for="in-start" data-time-title="上班时间" aria-haspopup="dialog" aria-label="选择上班时间 08:00">08:00</button>
+          <input type="hidden" id="in-start" value="08:00" aria-label="上班时间" />
         </div>
         <div class="row">
-          <label class="row-label" for="in-end">下班时间</label>
-          <input class="time-input" type="time" id="in-end" step="60" value="17:30" />
+          <label class="row-label" for="btn-end">下班时间</label>
+          <button class="time-btn" type="button" id="btn-end" data-time-for="in-end" data-time-title="下班时间" aria-haspopup="dialog" aria-label="选择下班时间 17:30">17:30</button>
+          <input type="hidden" id="in-end" value="17:30" aria-label="下班时间" />
         </div>
 
         <button class="switch-row" id="sw-lunch" type="button" role="switch" aria-checked="true">
@@ -82,12 +123,67 @@
           <span class="switch-track"><span class="switch-thumb"></span></span>
         </button>
         <div class="row lunch-row" id="lunch-times">
-          <label class="row-label" for="in-lunch-start">午休时间</label>
+          <label class="row-label" for="btn-lunch-start">午休时间</label>
           <span class="time-pair">
-            <input class="time-input" type="time" id="in-lunch-start" step="60" value="12:00" aria-label="午休开始时间" />
+            <button class="time-btn" type="button" id="btn-lunch-start" data-time-for="in-lunch-start" data-time-title="午休开始" aria-haspopup="dialog" aria-label="选择午休开始时间 12:00">12:00</button>
             <span class="time-sep">—</span>
-            <input class="time-input" type="time" id="in-lunch-end" step="60" value="13:00" aria-label="午休结束时间" />
+            <button class="time-btn" type="button" id="btn-lunch-end" data-time-for="in-lunch-end" data-time-title="午休结束" aria-haspopup="dialog" aria-label="选择午休结束时间 13:00">13:00</button>
+            <input type="hidden" id="in-lunch-start" value="12:00" aria-label="午休开始时间" />
+            <input type="hidden" id="in-lunch-end" value="13:00" aria-label="午休结束时间" />
           </span>
+        </div>
+
+        <button class="switch-row" id="sw-preremind" type="button" role="switch" aria-checked="true">
+          <span class="switch-text">
+            <span class="switch-title">下班前预告</span>
+            <span class="switch-hint">提前几分钟让小猫冒个气泡提醒收尾</span>
+          </span>
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </button>
+        <div class="row pre-row" id="pre-row">
+          <label class="row-label" for="in-lead">提前多久</label>
+          <select class="mini-select" id="in-lead" aria-label="下班前预告提前分钟数">
+            <option value="5">5 分钟</option>
+            <option value="10">10 分钟</option>
+            <option value="15">15 分钟</option>
+            <option value="20">20 分钟</option>
+            <option value="30">30 分钟</option>
+          </select>
+        </div>
+
+        <button class="switch-row" id="sw-sed" type="button" role="switch" aria-checked="true">
+          <span class="switch-text">
+            <span class="switch-title">久坐提醒</span>
+            <span class="switch-hint">工作时段每隔一会儿，小猫叫你起来动一动</span>
+          </span>
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </button>
+        <div class="row routine-row" id="sed-row">
+          <label class="row-label" for="in-sed">久坐提醒间隔</label>
+          <select class="mini-select" id="in-sed" aria-label="久坐提醒间隔">
+            <option value="30">30 分钟</option>
+            <option value="45">45 分钟</option>
+            <option value="60">60 分钟</option>
+            <option value="90">90 分钟</option>
+          </select>
+        </div>
+
+        <button class="switch-row" id="sw-water" type="button" role="switch" aria-checked="true">
+          <span class="switch-text">
+            <span class="switch-title">喝水提醒</span>
+            <span class="switch-hint">工作时段每隔一会儿，小猫提醒你喝口水</span>
+          </span>
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </button>
+        <div class="row routine-row" id="water-row">
+          <label class="row-label" for="in-water">喝水提醒间隔</label>
+          <select class="mini-select" id="in-water" aria-label="喝水提醒间隔">
+            <option value="30">30 分钟</option>
+            <option value="45">45 分钟</option>
+            <option value="60">60 分钟</option>
+            <option value="90">90 分钟</option>
+            <option value="120">120 分钟</option>
+          </select>
         </div>
 
         <button class="switch-row" id="sw-remind" type="button" role="switch" aria-checked="true">
@@ -106,6 +202,19 @@
           <span class="switch-track"><span class="switch-thumb"></span></span>
         </button>
 
+        <button class="switch-row" id="sw-overtime" type="button" role="switch" aria-checked="true">
+          <span class="switch-text">
+            <span class="switch-title">加班模式</span>
+            <span class="switch-hint">到点后显示已加班多久，并计入今日总时长</span>
+          </span>
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </button>
+
+        <div class="row">
+          <label class="row-label" for="in-payday">每月发薪日</label>
+          <select class="mini-select" id="in-payday" aria-label="每月发薪日"></select>
+        </div>
+
         <div class="quick-row">
           <button class="chip" data-shift="early">提前 30 分钟收工</button>
           <button class="chip" data-shift="lunch">午休 12:00 - 13:00</button>
@@ -119,6 +228,25 @@
     </main>
 
     <div class="toast" id="toast" hidden></div>
+
+    <div class="picker-backdrop" id="time-picker" hidden>
+      <div class="picker-sheet" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+        <div class="picker-head">
+          <button class="picker-btn" type="button" id="picker-cancel">取消</button>
+          <span class="picker-title" id="picker-title">选择时间</span>
+          <button class="picker-btn picker-ok" type="button" id="picker-ok">确定</button>
+        </div>
+        <div class="picker-board">
+          <div class="picker-labels" aria-hidden="true"><span>时</span><span>分</span></div>
+          <div class="picker-body">
+            <span class="picker-highlight" aria-hidden="true"></span>
+            <span class="picker-divider" aria-hidden="true"></span>
+            <div class="picker-col"><div class="picker-scroll" id="picker-hours" role="listbox" aria-label="小时"></div></div>
+            <div class="picker-col"><div class="picker-scroll" id="picker-minutes" role="listbox" aria-label="分钟"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <script src="./skill.js"></script>
   </body>
